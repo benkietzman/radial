@@ -150,6 +150,27 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   jsreg("storageRetrieve", 1, "storageRetrieve(keys)", "Provides the ability to retrieve data from storage.");
   jsreg("storageRetrieveKeys", 1, "storageRetrieveKeys(keys)", "Provides the ability to retrieve key data from storage.");
   jsreg("storageUpdate", 2, "storageUpdate(keys, data)", "Provides the ability to update data into storage.");
+  jsreg("terminalConnect", 4, "terminalConnect(session, server, port, wait)", "Provides the ability to establish a terminal connection.");
+  jsreg("terminalCtrl", 3, "terminalCtrl(session, data, wait)", "Provides the ability to send a ctrl key.");
+  jsreg("terminalDisconnect", 1, "terminalDisconnect(session)", "Provides the ability to close a terminal connection.");
+  jsreg("terminalDown", 3, "terminalDown(session, count, wait)", "Provides the ability to send the down key.");
+  jsreg("terminalEnter", 2, "terminalEnter(session, wait)", "Provides the ability to send the enter key.");
+  jsreg("terminalEscape", 2, "terminalEscape(session, wait)", "Provides the ability to send the escape key.");
+  jsreg("terminalFind", 2, "terminalFind(session, data)", "Provides the ability to find data on the screen.");
+  jsreg("terminalFunction", 2, "terminalFunction(session, key)", "Provides the ability to send a function key.");
+  jsreg("terminalGet", 2, "terminalGet(session, row, startCol, endCol)", "Provides the ability to send a function key.");
+  jsreg("terminalGetSocketTimeout", 1, "terminalGetSocketTimeout(session)", "Provides the ability to retrieve the socket timeouts.");
+  jsreg("terminalHome", 2, "terminalHome(session, wait)", "Provides the ability to send the home key.");
+  jsreg("terminalKeypadEnter", 2, "terminalKeypadEnter(session, wait)", "Provides the ability to send the keypad enter key.");
+  jsreg("terminalLeft", 3, "terminalLeft(session, count, wait)", "Provides the ability to send the left key.");
+  jsreg("terminalRight", 3, "terminalRight(session, count, wait)", "Provides the ability to send the right key.");
+  jsreg("terminalScreen", 1, "terminalScreen(session)", "Provides the ability to retrieve the screen.");
+  jsreg("terminalSend", 4, "terminalSend(session, data, count, wait)", "Provides the ability to send data.");
+  jsreg("terminalSetSocketTimeout", 3, "terminalSetSocketTimeout(session, short, long)", "Provides the ability to set the socket timeouts.");
+  jsreg("terminalShiftFunction", 2, "terminalShiftFunction(session, key)", "Provides the ability to send a shift function key.");
+  jsreg("terminalTab", 3, "terminalTab(session, count, wait)", "Provides the ability to send the tab key.");
+  jsreg("terminalUp", 3, "terminalUp(session, count, wait)", "Provides the ability to send the up key.");
+  jsreg("terminalWait", 2, "terminalWait(session, wait)", "Provides the ability to wait for an update to the screen.");
   jsreg("threadCreate", 2, "threadCreate(plan, flow, request)", "Provides the ability to create a thread.");
   jsreg("threadDetach", 1, "threadDetach(id)", "Provides the ability to detach a thread.");
   jsreg("threadJoin", 1, "threadJoin(id)", "Provides the ability to join a thread.");
@@ -194,7 +215,12 @@ Maestro::~Maestro()
             dataClose(d.second->ctx, d.second->ssl);
             delete d.second;
           }
-          c.second->mutexes.clear();
+          c.second->datas.clear();
+          for (auto &t : c.second->terminals)
+          {
+            delete t.second;
+          }
+          c.second->terminals.clear();
           for (auto &s : c.second->sems)
           {
             sem_destroy(s.second);
@@ -1690,6 +1716,7 @@ bool Maestro::flowExec(radialUser &d, string &e)
           if (pbKill != NULL)
           {
             list<radialMaestroThread *> threads;
+            list<radialTerminalInfo *> terminals;
             JS_SetInterruptHandler(jsrun, NULL, NULL);
             m_mutex.lock();
             if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(lThreadID) != m_p[p]->r[f].end())
@@ -1714,7 +1741,34 @@ bool Maestro::flowExec(radialUser &d, string &e)
             m_mutex.lock();
             if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(lThreadID) != m_p[p]->r[f].end())
             {
+              for (auto &t : m_p[p]->r[f][lThreadID]->terminals)
+              {
+                terminals.push_back(t.second);
+              }
+              m_p[p]->r[f][lThreadID]->terminals.clear();
+            }
+            m_mutex.unlock();
+            while (!terminals.empty())
+            {
+              terminalDisconnect(*terminals.front(), e);
+              delete terminals.front();;
+              terminals.pop_front();
+            }
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(lThreadID) != m_p[p]->r[f].end())
+            {
               m_p[p]->r[f][lThreadID]->threads.clear();
+              for (auto &d : m_p[p]->r[f][lThreadID]->datas)
+              {
+                dataClose(d.second->ctx, d.second->ssl);
+                delete d.second;
+              }
+              m_p[p]->r[f][lThreadID]->datas.clear();
+              for (auto &t : m_p[p]->r[f][lThreadID]->terminals)
+              {
+                delete t.second;
+              }
+              m_p[p]->r[f][lThreadID]->terminals.clear();
               for (auto &s : m_p[p]->r[f][lThreadID]->sems)
               {
                 sem_destroy(s.second);
@@ -6202,6 +6256,2086 @@ JSValue Maestro::js_storageUpdate(JSContext *jsctx, JSValueConst, int argc, JSVa
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// {{{ js_terminalConnect()
+JSValue Maestro::js_terminalConnect(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
+{
+  int32_t nID = -1;
+  string e, sp;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (getPlan(jsctx, sp, e))
+  {
+  	if (argc == 3)
+    {
+      const char *pszServer = JS_ToCString(jsctx, argv[0]), *pszPort = JS_ToCString(jsctx, argv[1]), *pszWait = JS_ToCString(jsctx, argv[2]);
+      if (pszServer != NULL && pszPort != NULL && pszWait != NULL)
+      {
+        bool bWait = (((string)pszWait == "true")?true:false);
+        JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+        const char *pszRun = JS_ToCString(jsctx, jsrun);
+        if (pszRun != NULL)
+        {
+          string strRun;
+          if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+          {
+            Json *r = new Json(strRun);
+            if (dep({"f", "p", "t"}, r, e))
+            {
+              long t = atol(r->m["t"]->v.c_str());
+              string p = r->m["p"]->v, f = r->m["f"]->v;
+              radialTerminalInfo *ptInfo = new radialTerminalInfo;
+              if (terminalConnect(*ptInfo, pszServer, pszPort, bWait, e))
+              {
+                string strResponse;
+                Json *ptResponse = new Json;
+                ptResponse->i("Screen", terminalScreen(*ptInfo));
+                ptResponse->j(strResponse);
+                delete ptResponse;
+                JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+                m_mutex.lock();
+                if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end())
+                {
+                  while (m_p[p]->r[f][t]->nTerminal != -1 && m_p[p]->r[f][t]->terminals.find(m_p[p]->r[f][t]->nTerminal) != m_p[p]->r[f][t]->terminals.end())
+                  {
+                    m_p[p]->r[f][t]->nTerminal++;
+                  }
+                  nID = m_p[p]->r[f][t]->nTerminal;
+                  m_p[p]->r[f][t]->terminals[m_p[p]->r[f][t]->nTerminal] = ptInfo;
+                }
+                else
+                {
+                  e = "Failed to find server, port, and wait.";
+                  delete ptInfo;
+                }
+                m_mutex.unlock();
+              }
+              else
+              {
+                delete ptInfo;
+              }
+            }
+            delete r;
+          }
+          JS_FreeCString(jsctx, pszRun);
+        }
+        else
+        {
+          e = "Failed to retrieve g_js_run.";
+        }
+      }
+      else
+      {
+        e = "Please provide the server, port, and wait.";
+      }
+      if (pszServer != NULL)
+      {
+        JS_FreeCString(jsctx, pszServer);
+      }
+      if (pszPort != NULL)
+      {
+        JS_FreeCString(jsctx, pszPort);
+      }
+      if (pszWait != NULL)
+      {
+        JS_FreeCString(jsctx, pszWait);
+      }
+    }
+    else
+    {
+      e = "Please provide the server, port, and wait.";
+    }
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewInt32(jsctx, nID);
+}
+// }}}
+// {{{ js_terminalCtrl()
+JSValue Maestro::js_terminalCtrl(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 3)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszData = JS_ToCString(jsctx, argv[1]), *pszWait = JS_ToCString(jsctx, argv[2]);
+    if (pszID != NULL && pszData != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      char cData = '\0';
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (strlen(pszData) > 0)
+      {
+        cData = pszData[0];
+      }
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalCtrl(tInfo, cData, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id, data, and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszData != NULL)
+    {
+      JS_FreeCString(jsctx, pszData);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id, data, and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalDisconnect()
+JSValue Maestro::js_terminalDisconnect(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (argc == 1)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]);
+    if (pszID != NULL)
+    {
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo *ptInfo = NULL;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              ptInfo = m_p[p]->r[f][t]->terminals[nID];
+              m_p[p]->r[f][t]->terminals.erase(nID);
+            }
+            m_mutex.unlock();
+            if (ptInfo != NULL)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (terminalDisconnect(*ptInfo, e))
+              {
+                b = true;
+              }
+              ptResponse->i("Screen", terminalScreen(*ptInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              delete ptInfo;
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+  }
+  else
+  {
+    e = "Please provide the id.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalDown()
+JSValue Maestro::js_terminalDown(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 3)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszCount = JS_ToCString(jsctx, argv[1]), *pszWait = JS_ToCString(jsctx, argv[2]);
+    if (pszID != NULL && pszCount != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      size_t unCount;
+      stringstream ssID(pszID), ssCount(pszCount);
+      ssID >> nID;
+      ssCount >> unCount;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalDown(tInfo, unCount, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id, count, and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszCount != NULL)
+    {
+      JS_FreeCString(jsctx, pszCount);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id, count, and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalEnter()
+JSValue Maestro::js_terminalEnter(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 2)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszWait = JS_ToCString(jsctx, argv[1]);
+    if (pszID != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalEnter(tInfo, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalEscape()
+JSValue Maestro::js_terminalEscape(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 2)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszWait = JS_ToCString(jsctx, argv[1]);
+    if (pszID != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalEscape(tInfo, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalFind()
+JSValue Maestro::js_terminalFind(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 2)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszData = JS_ToCString(jsctx, argv[1]);
+    if (pszID != NULL && pszData != NULL)
+    {
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              size_t unRow = 0, unCol = 0;
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (terminalFind(tInfo, pszData, unRow, unCol))
+              {
+                ptResponse->i("Col", to_string(unCol), 'n');
+                ptResponse->i("Row", to_string(unRow), 'n');
+              }
+              else
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id and data.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszData != NULL)
+    {
+      JS_FreeCString(jsctx, pszData);
+    }
+  }
+  else
+  {
+    e = "Please provide the id and data.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalFunction()
+JSValue Maestro::js_terminalFunction(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 2)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszKey = JS_ToCString(jsctx, argv[1]);
+    if (pszID != NULL && pszKey != NULL)
+    {
+      int nKey;
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID), ssKey(pszKey);
+      ssID >> nID;
+      ssKey >> nKey;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalFunction(tInfo, nKey, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id and key.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszKey != NULL)
+    {
+      JS_FreeCString(jsctx, pszKey);
+    }
+  }
+  else
+  {
+    e = "Please provide the id and key.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalGet()
+JSValue Maestro::js_terminalGet(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 2)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszRow = JS_ToCString(jsctx, argv[1]), *pszStartCol = ((argc >= 3)?JS_ToCString(jsctx, argv[2]):NULL), *pszEndCol = ((argc >= 4)?JS_ToCString(jsctx, argv[3]):NULL);
+    if (pszID != NULL && pszRow != NULL && (argc < 3 || (pszStartCol != NULL && pszEndCol != NULL)))
+    {
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      size_t unRow, unStartCol, unEndCol;
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID), ssRow(pszRow);
+      ssID >> nID;
+      ssRow >> unRow;
+      if (pszStartCol != NULL)
+      {
+        stringstream ssStartCol(pszStartCol);
+        ssStartCol >> unStartCol;
+      }
+      if (pszEndCol != NULL)
+      {
+        stringstream ssEndCol(pszStartCol);
+        ssEndCol >> unEndCol;
+      }
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strData, strResponse;
+              Json *ptResponse = new Json;
+              if (pszStartCol != NULL && pszEndCol != NULL)
+              {
+                if (terminalGet(tInfo, strData, unRow, unStartCol, unEndCol, e))
+                {
+                  ptResponse->i("Data", strData);
+                }
+                else
+                {
+                  b = false;
+                }
+              }
+              else if (terminalGet(tInfo, strData, unRow, e))
+              {
+                ptResponse->i("Data", strData);
+              }
+              else
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id, row, startcol, and endcol.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszRow != NULL)
+    {
+      JS_FreeCString(jsctx, pszRow);
+    }
+    if (pszStartCol != NULL)
+    {
+      JS_FreeCString(jsctx, pszStartCol);
+    }
+    if (pszEndCol != NULL)
+    {
+      JS_FreeCString(jsctx, pszEndCol);
+    }
+  }
+  else
+  {
+    e = "Please provide the id, row, startcol, and endcol.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalGetSocketTimeout()
+JSValue Maestro::js_terminalGetSocketTimeout(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 1)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]);
+    if (pszID != NULL)
+    {
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              int nShort = 0, nLong = 0;
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (terminalGetSocketTimeout(tInfo, nShort, nLong, e))
+              {
+                ptResponse->i("Long", to_string(nLong), 'n');
+                ptResponse->i("Short", to_string(nShort), 'n');
+              }
+              else
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+  }
+  else
+  {
+    e = "Please provide the id.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalHome()
+JSValue Maestro::js_terminalHome(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 2)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszWait = JS_ToCString(jsctx, argv[1]);
+    if (pszID != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalHome(tInfo, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalKeypadEnter()
+JSValue Maestro::js_terminalKeypadEnter(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 2)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszWait = JS_ToCString(jsctx, argv[1]);
+    if (pszID != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalKeypadEnter(tInfo, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalLeft()
+JSValue Maestro::js_terminalLeft(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 3)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszCount = JS_ToCString(jsctx, argv[1]), *pszWait = JS_ToCString(jsctx, argv[2]);
+    if (pszID != NULL && pszCount != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      size_t unCount;
+      stringstream ssID(pszID), ssCount(pszCount);
+      ssID >> nID;
+      ssCount >> unCount;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalLeft(tInfo, unCount, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id, count, and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszCount != NULL)
+    {
+      JS_FreeCString(jsctx, pszCount);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id, count, and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalRight()
+JSValue Maestro::js_terminalRight(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 3)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszCount = JS_ToCString(jsctx, argv[1]), *pszWait = JS_ToCString(jsctx, argv[2]);
+    if (pszID != NULL && pszCount != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      size_t unCount;
+      stringstream ssID(pszID), ssCount(pszCount);
+      ssID >> nID;
+      ssCount >> unCount;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalRight(tInfo, unCount, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id, count, and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszCount != NULL)
+    {
+      JS_FreeCString(jsctx, pszCount);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id, count, and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalScreen()
+JSValue Maestro::js_terminalScreen(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 1)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]);
+    if (pszID != NULL)
+    {
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!Interface::terminalScreen(tInfo, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+  }
+  else
+  {
+    e = "Please provide the id.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalSend()
+JSValue Maestro::js_terminalSend(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 4)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszData = JS_ToCString(jsctx, argv[1]), *pszCount = JS_ToCString(jsctx, argv[2]), *pszWait = JS_ToCString(jsctx, argv[3]);
+    if (pszID != NULL && pszData != NULL && pszCount != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      size_t unCount;
+      stringstream ssID(pszID), ssCount(pszCount);
+      ssID >> nID;
+      ssCount >> unCount;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalSend(tInfo, pszData, unCount, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id, data, count, and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszData != NULL)
+    {
+      JS_FreeCString(jsctx, pszData);
+    }
+    if (pszCount != NULL)
+    {
+      JS_FreeCString(jsctx, pszCount);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id, data, count, and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalSetSocketTimeout()
+JSValue Maestro::js_terminalSetSocketTimeout(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 3)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszShort = JS_ToCString(jsctx, argv[1]), *pszLong = JS_ToCString(jsctx, argv[2]);
+    if (pszID != NULL && pszShort != NULL && pszLong != NULL)
+    {
+      int nShort, nLong;
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID), ssShort(pszShort), ssLong(pszLong);
+      ssID >> nID;
+      ssShort >> nShort;
+      ssLong >> nLong;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalSetSocketTimeout(tInfo, nShort, nLong, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id, short, and long.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszShort != NULL)
+    {
+      JS_FreeCString(jsctx, pszShort);
+    }
+    if (pszLong != NULL)
+    {
+      JS_FreeCString(jsctx, pszLong);
+    }
+  }
+  else
+  {
+    e = "Please provide the id, short, and long.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalShiftFunction()
+JSValue Maestro::js_terminalShiftFunction(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 2)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszKey = JS_ToCString(jsctx, argv[1]);
+    if (pszID != NULL && pszKey != NULL)
+    {
+      int nKey;
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID), ssKey(pszKey);
+      ssID >> nID;
+      ssKey >> nKey;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalShiftFunction(tInfo, nKey, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id and key.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszKey != NULL)
+    {
+      JS_FreeCString(jsctx, pszKey);
+    }
+  }
+  else
+  {
+    e = "Please provide the id and key.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalTab()
+JSValue Maestro::js_terminalTab(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 3)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszCount = JS_ToCString(jsctx, argv[1]), *pszWait = JS_ToCString(jsctx, argv[2]);
+    if (pszID != NULL && pszCount != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      size_t unCount;
+      stringstream ssID(pszID), ssCount(pszCount);
+      ssID >> nID;
+      ssCount >> unCount;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalTab(tInfo, unCount, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id, count, and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszCount != NULL)
+    {
+      JS_FreeCString(jsctx, pszCount);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id, count, and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalUp()
+JSValue Maestro::js_terminalUp(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 3)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszCount = JS_ToCString(jsctx, argv[1]), *pszWait = JS_ToCString(jsctx, argv[2]);
+    if (pszID != NULL && pszCount != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      size_t unCount;
+      stringstream ssID(pszID), ssCount(pszCount);
+      ssID >> nID;
+      ssCount >> unCount;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalUp(tInfo, unCount, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id, count, and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszCount != NULL)
+    {
+      JS_FreeCString(jsctx, pszCount);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id, count, and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_terminalWait()
+JSValue Maestro::js_terminalWait(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+  string e;
+
+  if (argc == 2)
+  {
+    const char *pszID = JS_ToCString(jsctx, argv[0]), *pszWait = JS_ToCString(jsctx, argv[1]);
+    if (pszID != NULL && pszWait != NULL)
+    {
+      bool bWait = (((string)pszWait == "true")?true:false);
+      int32_t nID;
+      JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+      const char *pszRun = JS_ToCString(jsctx, jsrun);
+      stringstream ssID(pszID);
+      ssID >> nID;
+      if (pszRun != NULL)
+      {
+        string e, strRun;
+        if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+        {
+          Json *r = new Json(strRun);
+          if (dep({"f", "p", "t"}, r, e))
+          {
+            long t = atol(r->m["t"]->v.c_str());
+            string p = r->m["p"]->v, f = r->m["f"]->v;
+            radialTerminalInfo tInfo;
+            m_mutex.lock();
+            if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+            {
+              b = true;
+              terminalCopy(*(m_p[p]->r[f][t]->terminals[nID]), tInfo);
+            }
+            else
+            {
+              e = "Please provide a valid id.";
+            }
+            m_mutex.unlock();
+            if (b)
+            {
+              string strResponse;
+              Json *ptResponse = new Json;
+              if (!terminalWait(tInfo, bWait, e))
+              {
+                b = false;
+              }
+              ptResponse->i("Screen", terminalScreen(tInfo));
+              ptResponse->j(strResponse);
+              delete ptResponse;
+              JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              m_mutex.lock();
+              if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end() && m_p[p]->r[f][t]->terminals.find(nID) != m_p[p]->r[f][t]->terminals.end())
+              {
+                terminalCopy(tInfo, *(m_p[p]->r[f][t]->terminals[nID]));
+              }
+              m_mutex.unlock();
+            }
+          }
+          delete r;
+        }
+        JS_FreeCString(jsctx, pszRun);
+      }
+      else
+      {
+        e = "Failed to retrieve g_js_run.";
+      }
+    }
+    else
+    {
+      e = "Please provide the id and wait.";
+    }
+    if (pszID != NULL)
+    {
+      JS_FreeCString(jsctx, pszID);
+    }
+    if (pszWait != NULL)
+    {
+      JS_FreeCString(jsctx, pszWait);
+    }
+  }
+  else
+  {
+    e = "Please provide the id and wait.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
 // {{{ js_threadCreate()
 JSValue Maestro::js_threadCreate(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
 {
@@ -6214,9 +8348,9 @@ JSValue Maestro::js_threadCreate(JSContext *jsctx, JSValueConst na, int argc, JS
   	if (argc >= 2 && argc <= 3)
     {
       const char *pszPlan = JS_ToCString(jsctx, argv[0]), *pszFlow = JS_ToCString(jsctx, argv[1]), *pszRequest = ((argc >= 3)?JS_ToCString(jsctx, argv[2]):NULL);
-      if (pszPlan != NULL && pszFlow != NULL)
+      if (pszPlan != NULL && pszFlow != NULL && (argc < 3 || pszRequest != NULL))
       {
-        string strPlan = pszPlan, strFlow = pszFlow, strRequest = ((argc >= 3)?pszRequest:"");
+        string strPlan = pszPlan, strFlow = pszFlow, strRequest = ((pszRequest != NULL)?pszRequest:"");
         JSValue jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
         const char *pszRun = JS_ToCString(jsctx, jsrun);
         if (pszRun != NULL)
@@ -7396,6 +9530,7 @@ bool Maestro::scheduleAdd(radialUser &d, string &e)
 void Maestro::scheduleLaunch(const string p, const string f, const string r, Json *ptFlow)
 {
   long lThreadID = syscall(SYS_gettid);
+  string e;
 
   if (!ptFlow->empty({"Script"}))
   {
@@ -7467,6 +9602,7 @@ void Maestro::scheduleLaunch(const string p, const string f, const string r, Jso
     if (pbKill != NULL)
     {
       list<radialMaestroThread *> threads;
+      list<radialTerminalInfo*> terminals;
       JS_SetInterruptHandler(jsrun, NULL, NULL);
       m_mutex.lock();
       if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(lThreadID) != m_p[p]->r[f].end())
@@ -7491,7 +9627,34 @@ void Maestro::scheduleLaunch(const string p, const string f, const string r, Jso
       m_mutex.lock();
       if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(lThreadID) != m_p[p]->r[f].end())
       {
+        for (auto &t : m_p[p]->r[f][lThreadID]->terminals)
+        {
+          terminals.push_back(t.second);
+        }
+        m_p[p]->r[f][lThreadID]->terminals.clear();
+      }
+      m_mutex.unlock();
+      while (!terminals.empty())
+      {
+        terminalDisconnect(*terminals.front(), e);
+        delete terminals.front();;
+        terminals.pop_front();
+      }
+      m_mutex.lock();
+      if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(lThreadID) != m_p[p]->r[f].end())
+      {
         m_p[p]->r[f][lThreadID]->threads.clear();
+        for (auto &d : m_p[p]->r[f][lThreadID]->datas)
+        {
+          dataClose(d.second->ctx, d.second->ssl);
+          delete d.second;
+        }
+        m_p[p]->r[f][lThreadID]->datas.clear();
+        for (auto &t : m_p[p]->r[f][lThreadID]->terminals)
+        {
+          delete t.second;
+        }
+        m_p[p]->r[f][lThreadID]->terminals.clear();
         for (auto &s : m_p[p]->r[f][lThreadID]->sems)
         {
           sem_destroy(s.second);
@@ -8270,7 +10433,7 @@ bool Maestro::serviceAdd(radialUser &d, string &e)
 void Maestro::serviceLaunch(const string p, const string s, const string f, const string r, Json *ptFlow, long *plID)
 {
   long lThreadID = syscall(SYS_gettid);
-  string strOwner;
+  string e, strOwner;
   stringstream ssChat;
 
   (*plID) = lThreadID;
@@ -8353,6 +10516,7 @@ void Maestro::serviceLaunch(const string p, const string s, const string f, cons
     if (pbKill != NULL)
     {
       list<radialMaestroThread *> threads;
+      list<radialTerminalInfo *> terminals;
       JS_SetInterruptHandler(jsrun, NULL, NULL);
       m_mutex.lock();
       if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(lThreadID) != m_p[p]->r[f].end())
@@ -8377,7 +10541,34 @@ void Maestro::serviceLaunch(const string p, const string s, const string f, cons
       m_mutex.lock();
       if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(lThreadID) != m_p[p]->r[f].end())
       {
+        for (auto &t : m_p[p]->r[f][lThreadID]->terminals)
+        {
+          terminals.push_back(t.second);
+        }
+        m_p[p]->r[f][lThreadID]->terminals.clear();
+      }
+      m_mutex.unlock();
+      while (!terminals.empty())
+      {
+        terminalDisconnect(*terminals.front(), e);
+        delete terminals.front();;
+        terminals.pop_front();
+      }
+      m_mutex.lock();
+      if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(lThreadID) != m_p[p]->r[f].end())
+      {
         m_p[p]->r[f][lThreadID]->threads.clear();
+        for (auto &d : m_p[p]->r[f][lThreadID]->datas)
+        {
+          dataClose(d.second->ctx, d.second->ssl);
+          delete d.second;
+        }
+        m_p[p]->r[f][lThreadID]->datas.clear();
+        for (auto &t : m_p[p]->r[f][lThreadID]->terminals)
+        {
+          delete t.second;
+        }
+        m_p[p]->r[f][lThreadID]->terminals.clear();
         for (auto &s : m_p[p]->r[f][lThreadID]->sems)
         {
           sem_destroy(s.second);
@@ -8630,6 +10821,30 @@ bool Maestro::serviceUpdate(radialUser &d, string &e)
   return b;
 }
 // }}}
+// }}}
+// {{{ terminalCopy()
+void Maestro::terminalCopy(radialTerminalInfo &tFrom, radialTerminalInfo &tTo)
+{
+  tTo.screen = tFrom.screen;
+  tTo.strSession = tFrom.strSession;
+  tTo.unCol = tFrom.unCol;
+  tTo.unCols = tFrom.unCols;
+  tTo.unRow = tFrom.unRow;
+  tTo.unRows = tFrom.unRows;
+}
+// }}}
+// {{{ terminalScreen()
+list<string> Maestro::terminalScreen(radialTerminalInfo &tInfo)
+{
+  list<string> screen;
+
+  for (size_t i = 0; i < tInfo.screen.size(); i++)
+  {
+    screen.push_back(tInfo.screen[i]);
+  }
+
+  return screen;
+}
 // }}}
 }
 }

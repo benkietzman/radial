@@ -52,10 +52,12 @@ struct radialMaestroRunning
   int32_t nData;
   int32_t nMutex;
   int32_t nSem;
+  int32_t nTerminal;
   int32_t nThread;
   map<int32_t, radialMaestroData *> datas;
   map<int32_t, mutex *> mutexes;
   map<int32_t, sem_t *> sems;
+  map<int32_t, radialTerminalInfo *> terminals;
   map<int32_t, radialMaestroThread *> threads;
   time_t CTime;
 };
@@ -140,6 +142,8 @@ class Maestro : public Interface
   bool serviceRemove(radialUser &d, string &e);
   bool services(radialUser &d, string &e);
   bool serviceUpdate(radialUser &d, string &e);
+  void terminalCopy(radialTerminalInfo &tFrom, radialTerminalInfo &tTo);
+  list<string> terminalScreen(radialTerminalInfo &tInfo);
 
   public:
   Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(string, const string strPacket, const bool), void (*pCallbackInotify)(string, const string, const string));
@@ -212,6 +216,27 @@ class Maestro : public Interface
   JSValue js_storageRetrieve(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_storageRetrieveKeys(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_storageUpdate(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalConnect(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalCtrl(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalDisconnect(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalDown(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalEnter(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalEscape(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalFind(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalFunction(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalGet(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalGetSocketTimeout(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalHome(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalKeypadEnter(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalLeft(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalRight(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalScreen(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalSend(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalSetSocketTimeout(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalShiftFunction(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalTab(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalUp(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_terminalWait(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_threadCreate(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_threadDetach(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_threadJoin(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
