@@ -150,27 +150,27 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   jsreg("storageRetrieve", 1, "storageRetrieve(keys)", "Provides the ability to retrieve data from storage.");
   jsreg("storageRetrieveKeys", 1, "storageRetrieveKeys(keys)", "Provides the ability to retrieve key data from storage.");
   jsreg("storageUpdate", 2, "storageUpdate(keys, data)", "Provides the ability to update data into storage.");
-  jsreg("terminalConnect", 4, "terminalConnect(session, server, port, wait)", "Provides the ability to establish a terminal connection.");
+  jsreg("terminalConnect", 3, "terminalConnect(server, port, wait)", "Provides the ability to establish a terminal connection.");
   jsreg("terminalCtrl", 3, "terminalCtrl(session, data, wait)", "Provides the ability to send a ctrl key.");
-  jsreg("terminalDisconnect", 1, "terminalDisconnect(session)", "Provides the ability to close a terminal connection.");
-  jsreg("terminalDown", 3, "terminalDown(session, count, wait)", "Provides the ability to send the down key.");
-  jsreg("terminalEnter", 2, "terminalEnter(session, wait)", "Provides the ability to send the enter key.");
-  jsreg("terminalEscape", 2, "terminalEscape(session, wait)", "Provides the ability to send the escape key.");
-  jsreg("terminalFind", 2, "terminalFind(session, data)", "Provides the ability to find data on the screen.");
-  jsreg("terminalFunction", 2, "terminalFunction(session, key)", "Provides the ability to send a function key.");
-  jsreg("terminalGet", 2, "terminalGet(session, row, startCol, endCol)", "Provides the ability to send a function key.");
-  jsreg("terminalGetSocketTimeout", 1, "terminalGetSocketTimeout(session)", "Provides the ability to retrieve the socket timeouts.");
-  jsreg("terminalHome", 2, "terminalHome(session, wait)", "Provides the ability to send the home key.");
-  jsreg("terminalKeypadEnter", 2, "terminalKeypadEnter(session, wait)", "Provides the ability to send the keypad enter key.");
-  jsreg("terminalLeft", 3, "terminalLeft(session, count, wait)", "Provides the ability to send the left key.");
-  jsreg("terminalRight", 3, "terminalRight(session, count, wait)", "Provides the ability to send the right key.");
-  jsreg("terminalScreen", 1, "terminalScreen(session)", "Provides the ability to retrieve the screen.");
-  jsreg("terminalSend", 4, "terminalSend(session, data, count, wait)", "Provides the ability to send data.");
-  jsreg("terminalSetSocketTimeout", 3, "terminalSetSocketTimeout(session, short, long)", "Provides the ability to set the socket timeouts.");
-  jsreg("terminalShiftFunction", 2, "terminalShiftFunction(session, key)", "Provides the ability to send a shift function key.");
-  jsreg("terminalTab", 3, "terminalTab(session, count, wait)", "Provides the ability to send the tab key.");
-  jsreg("terminalUp", 3, "terminalUp(session, count, wait)", "Provides the ability to send the up key.");
-  jsreg("terminalWait", 2, "terminalWait(session, wait)", "Provides the ability to wait for an update to the screen.");
+  jsreg("terminalDisconnect", 1, "terminalDisconnect(id)", "Provides the ability to close a terminal connection.");
+  jsreg("terminalDown", 3, "terminalDown(id, count, wait)", "Provides the ability to send the down key.");
+  jsreg("terminalEnter", 2, "terminalEnter(id, wait)", "Provides the ability to send the enter key.");
+  jsreg("terminalEscape", 2, "terminalEscape(id, wait)", "Provides the ability to send the escape key.");
+  jsreg("terminalFind", 2, "terminalFind(id, data)", "Provides the ability to find data on the screen.");
+  jsreg("terminalFunction", 2, "terminalFunction(id, key)", "Provides the ability to send a function key.");
+  jsreg("terminalGet", 2, "terminalGet(id, row, startCol, endCol)", "Provides the ability to send a function key.");
+  jsreg("terminalGetSocketTimeout", 1, "terminalGetSocketTimeout(id)", "Provides the ability to retrieve the socket timeouts.");
+  jsreg("terminalHome", 2, "terminalHome(id, wait)", "Provides the ability to send the home key.");
+  jsreg("terminalKeypadEnter", 2, "terminalKeypadEnter(id, wait)", "Provides the ability to send the keypad enter key.");
+  jsreg("terminalLeft", 3, "terminalLeft(id, count, wait)", "Provides the ability to send the left key.");
+  jsreg("terminalRight", 3, "terminalRight(id, count, wait)", "Provides the ability to send the right key.");
+  jsreg("terminalScreen", 1, "terminalScreen(id)", "Provides the ability to retrieve the screen.");
+  jsreg("terminalSend", 4, "terminalSend(id, data, count, wait)", "Provides the ability to send data.");
+  jsreg("terminalSetSocketTimeout", 3, "terminalSetSocketTimeout(id, short, long)", "Provides the ability to set the socket timeouts.");
+  jsreg("terminalShiftFunction", 2, "terminalShiftFunction(id, key)", "Provides the ability to send a shift function key.");
+  jsreg("terminalTab", 3, "terminalTab(id, count, wait)", "Provides the ability to send the tab key.");
+  jsreg("terminalUp", 3, "terminalUp(id, count, wait)", "Provides the ability to send the up key.");
+  jsreg("terminalWait", 2, "terminalWait(id, wait)", "Provides the ability to wait for an update to the screen.");
   jsreg("threadCreate", 2, "threadCreate(plan, flow, request)", "Provides the ability to create a thread.");
   jsreg("threadDetach", 1, "threadDetach(id)", "Provides the ability to detach a thread.");
   jsreg("threadJoin", 1, "threadJoin(id)", "Provides the ability to join a thread.");
@@ -2899,6 +2899,7 @@ JSValue Maestro::js_curl(JSContext *jsctx, JSValueConst, int argc, JSValueConst 
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// {{{ js_data
 // {{{ js_dataClose()
 JSValue Maestro::js_dataClose(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
@@ -3597,6 +3598,7 @@ JSValue Maestro::js_dataWrite(JSContext *jsctx, JSValueConst, int argc, JSValueC
 
   return JS_NewBool(jsctx, ((b)?1:0));
 }
+// }}}
 // }}}
 // {{{ js_db()
 JSValue Maestro::js_db(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
@@ -4636,6 +4638,7 @@ JSValue Maestro::js_msleep(JSContext *jsctx, JSValueConst, int argc, JSValueCons
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// {{{ js_mutex
 // {{{ js_mutexCreate()
 JSValue Maestro::js_mutexCreate(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
 {
@@ -4910,6 +4913,7 @@ JSValue Maestro::js_mutexUnlock(JSContext *jsctx, JSValueConst, int argc, JSValu
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// }}}
 // {{{ js_mysqlQuery()
 JSValue Maestro::js_mysqlQuery(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
@@ -5101,6 +5105,7 @@ JSValue Maestro::js_notify(JSContext *jsctx, JSValueConst, int argc, JSValueCons
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// {{{ js_sem
 // {{{ js_semCreate()
 JSValue Maestro::js_semCreate(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
 {
@@ -5413,6 +5418,7 @@ JSValue Maestro::js_semWait(JSContext *jsctx, JSValueConst, int argc, JSValueCon
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// }}}
 // {{{ js_serverNotify()
 JSValue Maestro::js_serverNotify(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
@@ -5621,6 +5627,7 @@ JSValue Maestro::js_setStatus(JSContext *jsctx, JSValueConst, int argc, JSValueC
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// {{{ js_sqlite
 // {{{ js_sqliteCreate()
 JSValue Maestro::js_sqliteCreate(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
@@ -5806,6 +5813,8 @@ JSValue Maestro::js_sqliteQuery(JSContext *jsctx, JSValueConst, int argc, JSValu
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// }}}
+// {{{ js_ssh
 // {{{ js_sshConnect()
 JSValue Maestro::js_sshConnect(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
@@ -5968,6 +5977,8 @@ JSValue Maestro::js_sshSend(JSContext *jsctx, JSValueConst, int argc, JSValueCon
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// }}}
+// {{{ js_storage
 // {{{ js_storageAdd()
 JSValue Maestro::js_storageAdd(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
@@ -6256,6 +6267,8 @@ JSValue Maestro::js_storageUpdate(JSContext *jsctx, JSValueConst, int argc, JSVa
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// }}}
+// {{{ js_terminal
 // {{{ js_terminalConnect()
 JSValue Maestro::js_terminalConnect(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
 {
@@ -6304,7 +6317,7 @@ JSValue Maestro::js_terminalConnect(JSContext *jsctx, JSValueConst na, int argc,
                 }
                 else
                 {
-                  e = "Failed to find server, port, and wait.";
+                  e = "Failed to find plan, flow, and thread.";
                   delete ptInfo;
                 }
                 m_mutex.unlock();
@@ -8336,6 +8349,8 @@ JSValue Maestro::js_terminalWait(JSContext *jsctx, JSValueConst, int argc, JSVal
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// }}}
+// {{{ js_thread
 // {{{ js_threadCreate()
 JSValue Maestro::js_threadCreate(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
 {
@@ -8588,6 +8603,7 @@ JSValue Maestro::js_threadJoin(JSContext *jsctx, JSValueConst, int argc, JSValue
 
   return JS_NewBool(jsctx, ((b)?1:0));
 }
+// }}}
 // }}}
 // {{{ js_userNotify()
 JSValue Maestro::js_userNotify(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
