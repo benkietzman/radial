@@ -7050,7 +7050,7 @@ JSValue Maestro::js_terminalGet(JSContext *jsctx, JSValueConst, int argc, JSValu
   JSValue jsglobal = JS_GetGlobalObject(jsctx);
   string e;
 
-  if (argc == 2)
+  if (argc >= 2 && argc <= 4)
   {
     const char *pszID = JS_ToCString(jsctx, argv[0]), *pszRow = JS_ToCString(jsctx, argv[1]), *pszStartCol = ((argc >= 3)?JS_ToCString(jsctx, argv[2]):NULL), *pszEndCol = ((argc >= 4)?JS_ToCString(jsctx, argv[3]):NULL);
     if (pszID != NULL && pszRow != NULL && (argc < 3 || (pszStartCol != NULL && pszEndCol != NULL)))
@@ -7140,7 +7140,7 @@ JSValue Maestro::js_terminalGet(JSContext *jsctx, JSValueConst, int argc, JSValu
     }
     else
     {
-      e = "Please provide the id, row, startcol, and endcol.";
+      e = "Please provide the id and row.";
     }
     if (pszID != NULL)
     {
@@ -7161,7 +7161,7 @@ JSValue Maestro::js_terminalGet(JSContext *jsctx, JSValueConst, int argc, JSValu
   }
   else
   {
-    e = "Please provide the id, row, startcol, and endcol.";
+    e = "Please provide the id and row.";
   }
   if (!e.empty())
   {
