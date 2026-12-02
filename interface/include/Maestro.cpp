@@ -6899,6 +6899,7 @@ JSValue Maestro::js_terminalFind(JSContext *jsctx, JSValueConst, int argc, JSVal
               else
               {
                 b = false;
+                e = (string)"Failed to find \"" + (string)pszData + "\" at the given location on the screen.";
               }
               ptResponse->i("Screen", terminalScreen(tInfo));
               ptResponse->j(strResponse);
