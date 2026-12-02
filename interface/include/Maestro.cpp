@@ -114,8 +114,14 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   jsreg("getRequest",  0, "getRequest()", "Provides the ability to retrieve the request being provides to the given flow.");
   jsreg("getResponse", 0, "getResponse()", "Provides the ability to retrieve the response from teh last Maestro function.");
   jsreg("getStatus", 0, "getStatus()", "Provides the ability to retrieve the status from teh last Maestro function.");
+  jsreg("getUserFirstName", 0, "getUserFirstName()", "Provides the ability to retrieve the first name of the authenticated user.");
+  jsreg("getUserID", 0, "getUserID()", "Provides the ability to retrieve ID of the authenticated user.");
+  jsreg("getUserLastName", 0, "getUserLastName()", "Provides the ability to retrieve the last name of the authenticated user.");
   jsreg("groupNotify", 2, "group(group, message)", "Provides the ability to send a message to a group via the Alert framework.");
   jsreg("hub", 2, "hub(interface, request)", "Provides the ability to send a request to the Radial hub.");
+  jsreg("isGlobalAdmin", 0, "isGlobalAdmin()", "Provides the ability to determine whether the authenticated user is a global administrator.");
+  jsreg("isLocalAdmin", 0, "isLocalAdmin(application)", "Provides the ability to determine whether the authenticated user is a local administrator.");
+  jsreg("isValid", 0, "isValid(application)", "Provides the ability to determine whether the user is authenticated.");
   jsreg("junction", 1, "junction(request)", "Provides the ability to send a request to Service Junction.");
   jsreg("killed", 0, "killed()", "Provides the ability to check if the flow has been killed.");
   jsreg("live", 4, "live(application, user, message, wait)", "Provides the ability to send a live message to an application and/or user.");
@@ -1651,11 +1657,11 @@ bool Maestro::flowExec(radialUser &d, string &e)
           JSContext *jsctx = JS_NewContext(jsrun);
           JSValue jsglobal = JS_GetGlobalObject(jsctx);
           Json *ptLive = new Json;
-          for (auto &i : m_javascript)
+          for (auto &a : m_javascript)
           {
-            if (i.second->function != NULL)
+            if (a.second->function != NULL)
             {
-              JS_SetPropertyStr(jsctx, jsglobal, i.first.c_str(), JS_NewCFunction(jsctx, i.second->function, i.first.c_str(), i.second->nLength));
+              JS_SetPropertyStr(jsctx, jsglobal, a.first.c_str(), JS_NewCFunction(jsctx, a.second->function, a.first.c_str(), a.second->nLength));
             }
           }
           if (!m_strSecret.empty())
@@ -1690,16 +1696,26 @@ bool Maestro::flowExec(radialUser &d, string &e)
             m_p[p]->r[f][lThreadID] = ptRunning;
             if (!m_strSecret.empty())
             {
-              string strThread[2];
-              Json *ptThread = new Json;
-              ptThread->i("p", p);
-              ptThread->i("f", f);
-              ptThread->i("t", to_string(lThreadID), 'n');
-              ptThread->j(strThread[0]);
-              delete ptThread;
-              if (!m_manip.encodeBase64(m_manip.encryptAes(strThread[0], m_strSecret, strThread[1], e, m_strCipher), strThread[1]).empty())
+              string strRun[2];
+              Json *ptRun = new Json;
+              ptRun->i("p", p);
+              ptRun->i("f", f);
+              ptRun->i("t", to_string(lThreadID), 'n');
+              ptRun->m["u"] = new Json;
+              ptRun->m["u"]->m["a"] = new Json;
+              for (auto a : d.auth)
               {
-                JS_SetPropertyStr(jsctx, jsglobal, "g_js_run", JS_NewStringLen(jsctx, strThread[1].c_str(), strThread[1].size()));
+                ptRun->m["u"]->m["a"]->i(a.first, ((a.second)?"1":"0"), ((a.second)?'1':'0'));
+              }
+              ptRun->m["u"]->i("g", ((d.g)?"1":"0"), ((d.g)?'1':'0'));
+              ptRun->m["u"]->i("f", d.f);
+              ptRun->m["u"]->i("l", d.l);
+              ptRun->m["u"]->i("u", d.u);
+              ptRun->j(strRun[0]);
+              delete ptRun;
+              if (!m_manip.encodeBase64(m_manip.encryptAes(strRun[0], m_strSecret, strRun[1], e, m_strCipher), strRun[1]).empty())
+              {
+                JS_SetPropertyStr(jsctx, jsglobal, "g_js_run", JS_NewStringLen(jsctx, strRun[1].c_str(), strRun[1].size()));
               }
             }
           }
@@ -4228,6 +4244,111 @@ JSValue Maestro::js_getStatus(JSContext *jsctx, JSValueConst, int argc, JSValueC
   return jsstatus;
 }
 // }}}
+// {{{ js_getUserFirstName()
+JSValue Maestro::js_getUserFirstName(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
+{
+  string e;
+  string strFirstName;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx), jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+  const char *pszRun = JS_ToCString(jsctx, jsrun);
+
+  if (pszRun != NULL)
+  {
+    string strRun;
+    if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+    {
+      Json *r = new Json(strRun);
+      if (!r->empty({"u", "f"}))
+      {
+        strFirstName = r->m["u"]->m["f"]->v;
+      }
+      delete r;
+    }
+    JS_FreeCString(jsctx, pszRun);
+  }
+  else
+  {
+    e = "Failed to retrieve g_js_run.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewStringLen(jsctx, strFirstName.c_str(), strFirstName.size());
+}
+// }}}
+// {{{ js_getUserID()
+JSValue Maestro::js_getUserID(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
+{
+  string e;
+  string strUserID;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx), jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+  const char *pszRun = JS_ToCString(jsctx, jsrun);
+
+  if (pszRun != NULL)
+  {
+    string strRun;
+    if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+    {
+      Json *r = new Json(strRun);
+      if (!r->empty({"u", "u"}))
+      {
+        strUserID = r->m["u"]->m["u"]->v;
+      }
+      delete r;
+    }
+    JS_FreeCString(jsctx, pszRun);
+  }
+  else
+  {
+    e = "Failed to retrieve g_js_run.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewStringLen(jsctx, strUserID.c_str(), strUserID.size());
+}
+// }}}
+// {{{ js_getUserLastName()
+JSValue Maestro::js_getUserLastName(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
+{
+  string e;
+  string strLastName;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx), jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+  const char *pszRun = JS_ToCString(jsctx, jsrun);
+
+  if (pszRun != NULL)
+  {
+    string strRun;
+    if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+    {
+      Json *r = new Json(strRun);
+      if (!r->empty({"u", "l"}))
+      {
+        strLastName = r->m["u"]->m["l"]->v;
+      }
+      delete r;
+    }
+    JS_FreeCString(jsctx, pszRun);
+  }
+  else
+  {
+    e = "Failed to retrieve g_js_run.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewStringLen(jsctx, strLastName.c_str(), strLastName.size());
+}
+// }}}
 // {{{ js_groupNotify()
 JSValue Maestro::js_groupNotify(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
@@ -4318,6 +4439,115 @@ JSValue Maestro::js_hub(JSContext *jsctx, JSValueConst, int argc, JSValueConst *
   else
   {
     e = "Please provide the interface and request.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_isGlobalAdmin()
+JSValue Maestro::js_isGlobalAdmin(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e;
+  string strFirstName;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx), jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+  const char *pszRun = JS_ToCString(jsctx, jsrun);
+
+  if (pszRun != NULL)
+  {
+    string strRun;
+    if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+    {
+      Json *r = new Json(strRun);
+      b = (r->val({"u", "g"}) == "1");
+      delete r;
+    }
+    JS_FreeCString(jsctx, pszRun);
+  }
+  else
+  {
+    e = "Failed to retrieve g_js_run.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_isLocalAdmin()
+JSValue Maestro::js_isLocalAdmin(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e;
+  string strFirstName;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx), jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+  const char *pszRun = JS_ToCString(jsctx, jsrun);
+
+  if (pszRun != NULL)
+  {
+    string strRun;
+    if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+    {
+      const char *pszApplication = ((argc >= 1)?JS_ToCString(jsctx, argv[0]):NULL);
+      Json *r = new Json(strRun);
+      b = (r->val({"u", "g"}) == "1" || (pszApplication != NULL && strlen(pszApplication) > 0 && r->val({"a", pszApplication}) == "1"));
+      delete r;
+      if (pszApplication != NULL)
+      {
+        JS_FreeCString(jsctx, pszApplication);
+      }
+    }
+    JS_FreeCString(jsctx, pszRun);
+  }
+  else
+  {
+    e = "Failed to retrieve g_js_run.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_isValid()
+JSValue Maestro::js_isValid(JSContext *jsctx, JSValueConst na, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e;
+  string strFirstName;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx), jsrun = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+  const char *pszRun = JS_ToCString(jsctx, jsrun);
+
+  if (pszRun != NULL)
+  {
+    string strRun;
+    if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+    {
+      const char *pszApplication = ((argc >= 1)?JS_ToCString(jsctx, argv[0]):NULL);
+      Json *r = new Json(strRun);
+      b = (r->val({"u", "g"}) == "1" || (pszApplication != NULL && strlen(pszApplication) > 0 && r->exist({"a", pszApplication})) || ((pszApplication == NULL || strlen(pszApplication) == 0) && !r->empty({"u", "u"})));
+      delete r;
+      if (pszApplication != NULL)
+      {
+        JS_FreeCString(jsctx, pszApplication);
+      }
+    }
+    JS_FreeCString(jsctx, pszRun);
+  }
+  else
+  {
+    e = "Failed to retrieve g_js_run.";
   }
   if (!e.empty())
   {
