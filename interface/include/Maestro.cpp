@@ -7539,7 +7539,7 @@ JSValue Maestro::js_terminalGet(JSContext *jsctx, JSValueConst, int argc, JSValu
       }
       if (pszEndCol != NULL)
       {
-        stringstream ssEndCol(pszStartCol);
+        stringstream ssEndCol(pszEndCol);
         ssEndCol >> unEndCol;
       }
       if (pszRun != NULL)
