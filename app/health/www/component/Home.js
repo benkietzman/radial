@@ -71,18 +71,18 @@ export default
         {
           s.health = null;
           s.health = {};
-          if (response.Response && response.Response.Response)
+          if (response.Response)
           {
             if (c.isParam(nav, 'app'))
             {
-              if (response.Response.Response[c.getParam(nav, 'app')])
+              if (response.Response[c.getParam(nav, 'app')])
               {
                 let bExpanded = false;
                 if (s.health[c.getParam(nav, 'app')] && s.health[c.getParam(nav, 'app')].expanded)
                 {
                   bExpanded = true;
                 }
-                s.health[c.getParam(nav, 'app')] = response.Response.Response[c.getParam(nav, 'app')];
+                s.health[c.getParam(nav, 'app')] = response.Response[c.getParam(nav, 'app')];
                 s.health[c.getParam(nav, 'app')].expanded = bExpanded;
               }
             }
@@ -98,7 +98,7 @@ export default
                 }
                 health[key] = bExpanded;
               }
-              s.health = response.Response.Response;
+              s.health = response.Response;
               for (let key of Object.keys(s.health))
               {
                 if (health[key])
