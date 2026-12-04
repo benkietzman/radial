@@ -46,7 +46,7 @@ export default
         {
           let error = {};
           s.info.v = null;
-          if (!c.wsResponse(response, error))
+          if (!c.flowResponse(response, error))
           {
             alert(error.message);
           }
@@ -67,7 +67,7 @@ export default
       {
         let error = {};
         s.info.v = null;
-        if (c.wsResponse(response, error))
+        if (c.flowResponse(response, error))
         {
           s.health = null;
           s.health = {};
@@ -138,7 +138,7 @@ export default
         {
           let error = {};
           s.info.v = null;
-          if (!c.wsResponse(response, error))
+          if (!c.flowResponse(response, error))
           {
             alert(error.message);
           }
