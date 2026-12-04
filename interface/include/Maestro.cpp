@@ -106,8 +106,8 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   jsreg("dbupdate", 2, "dbupdate(database, update)", "Provides the ability to update (SQL: delete, insert, update) a given database.");
   jsreg("email", 8, "email(from, to, cc, bcc, subject, text, html, file)", "Provides the ability to send an email.");
   jsreg("esc", 1, "esc(value)", "Escapes a value for use in SQL.");
-  jsreg("flow", 2, "flow(plan, flow, request)", "Provides the ability to execute a flow without processing the Status, Error, or Response from the flow itself.);
-  jsreg("flowResponse", 2, "flowResponse(plan, flow, request)", "Provides the ability to execute a flow and also processes the Status, Error, and Response from the flow itself.);
+  jsreg("flow", 2, "flow(plan, flow, request)", "Provides the ability to execute a flow without processing the Status, Error, or Response from the flow itself.");
+  jsreg("flowResponse", 2, "flowResponse(plan, flow, request)", "Provides the ability to execute a flow and also processes the Status, Error, and Response from the flow itself.");
   jsreg("getError", 0, "getError()", "Provides the ability to retrieve the error from the last Maestro function.");
   jsreg("getInterfaces", 0, "getInterfaces()", "Provides the ability to retrieve the interfaces in this running node.");
   jsreg("getLinks", 0, "getLinks()", "Provides the ability to retrieve the links attached to this running node.");
