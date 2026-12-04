@@ -107,6 +107,7 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   jsreg("email", 8, "email(from, to, cc, bcc, subject, text, html, file)", "Provides the ability to send an email.");
   jsreg("esc", 1, "esc(value)", "Escapes a value for use in SQL.");
   jsreg("flow", 2, "flow(plan, flow, request)");
+  jsreg("flowResponse", 2, "flowResponse(plan, flow, request)");
   jsreg("getError", 0, "getError()", "Provides the ability to retrieve the error from the last Maestro function.");
   jsreg("getInterfaces", 0, "getInterfaces()", "Provides the ability to retrieve the interfaces in this running node.");
   jsreg("getLinks", 0, "getLinks()", "Provides the ability to retrieve the links attached to this running node.");
@@ -4087,6 +4088,244 @@ JSValue Maestro::js_flow(JSContext *jsctx, JSValueConst, int argc, JSValueConst 
                 ptResponse->j(strResponse);
                 delete ptResponse;
                 JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, strResponse.c_str(), strResponse.size()));
+              }
+              JS_FreeValue(jssubctx, jssubglobal);
+              JS_FreeValue(jssubctx, jssubres);
+              JS_FreeContext(jssubctx);
+              JS_FreeRuntime(jssubrun);
+            }
+            else
+            {
+              e = "Script not found.";
+            }
+          }
+          delete ptFlow;
+        }
+      }
+      else
+      {
+        e = "Please provide the plan and flow.";
+      }
+      if (pszRequest != NULL)
+      {
+        JS_FreeCString(jsctx, pszRequest);
+      }
+      if (pszFlow != NULL)
+      {
+        JS_FreeCString(jsctx, pszFlow);
+      }
+      if (pszPlan != NULL)
+      {
+        JS_FreeCString(jsctx, pszPlan);
+      }
+    }
+    else
+    {
+      e = "Please provide the plan and flow.";
+    }
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_flowResponse()
+JSValue Maestro::js_flowResponse(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e, sp;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (getPlan(jsctx, sp, e))
+  {
+  	if (argc >= 2 && argc <= 3)
+    {
+      const char *pszPlan = JS_ToCString(jsctx, argv[0]), *pszFlow = JS_ToCString(jsctx, argv[1]), *pszRequest = ((argc >= 3)?JS_ToCString(jsctx, argv[2]):NULL);
+      if (pszPlan != NULL && pszFlow != NULL)
+      {
+        string f = pszFlow, p = pszPlan;
+        Json *ptFlow = NULL;
+        m_mutex.lock();
+        if (p.size() < 2 || (p.substr(0, 2) != "a_" && p.substr(0, 2) != "u_"))
+        {
+          auto pIter = m_p.end();
+          for (auto c = m_p.begin(); pIter == m_p.end() && c != m_p.end(); c++)
+          {
+            if (c->second->owner == p)
+            {
+              pIter = c;
+            }
+          }
+          if (pIter != m_p.end())
+          {
+            p = pIter->first;
+          }
+        }
+        if (m_p.find(p) != m_p.end())
+        {
+          if (m_p[p]->f.find(f) != m_p[p]->f.end())
+          {
+            ptFlow = new Json(m_p[p]->f[f]);
+          }
+          else
+          {
+            e = "Flow not found.";
+          }
+        }
+        else
+        {
+          e = "Plan not found.";
+        }
+        m_mutex.unlock();
+        if (ptFlow != NULL)
+        {
+          if (sp == p || haveAccess(jsctx, p, {f}, e))
+          {
+            if (!ptFlow->empty({"Script"}))
+            {
+              bool *pbKill = NULL;
+              JSRuntime *jssubrun = JS_NewRuntime();
+              JSContext *jssubctx = JS_NewContext(jssubrun);
+              JSValue jssubglobal = JS_GetGlobalObject(jssubctx), jsthread = JS_GetPropertyStr(jsctx, jsglobal, "g_js_run");
+              const char *pszThread = JS_ToCString(jsctx, jsthread);
+              for (auto &i : m_javascript)
+              {
+                if (i.second->function != NULL)
+                {
+                  JS_SetPropertyStr(jssubctx, jssubglobal, i.first.c_str(), JS_NewCFunction(jssubctx, i.second->function, i.first.c_str(), i.second->nLength));
+                }
+              }
+              if (!m_strSecret.empty())
+              {
+                string strPlan;
+                if (!m_manip.encodeBase64(m_manip.encryptAes(p, m_strSecret, strPlan, e, m_strCipher), strPlan).empty())
+                {
+                  JS_SetPropertyStr(jssubctx, jssubglobal, "g_js_plan", JS_NewStringLen(jssubctx, strPlan.c_str(), strPlan.size()));
+                }
+              }
+              if (pszRequest != NULL)
+              {
+                JS_SetPropertyStr(jssubctx, jssubglobal, "g_js_request", JS_NewStringLen(jssubctx, pszRequest, strlen(pszRequest)));
+              }
+              if (pszThread != NULL)
+              {
+                string strThread;
+                if (!m_manip.decryptAes(m_manip.decodeBase64(pszThread, strThread), m_strSecret, strThread, e, m_strCipher).empty())
+                {
+                  Json *ptThread = new Json(strThread);;
+                  if (dep({"f", "p", "t"}, ptThread, e))
+                  {
+                    long lThread = atoi(ptThread->m["t"]->v.c_str());
+                    m_mutex.lock();
+                    if (m_p.find(ptThread->m["p"]->v) != m_p.end() && m_p[ptThread->m["p"]->v]->r.find(ptThread->m["f"]->v) != m_p[ptThread->m["p"]->v]->r.end() && m_p[ptThread->m["p"]->v]->r[ptThread->m["f"]->v].find(lThread) != m_p[ptThread->m["p"]->v]->r[ptThread->m["f"]->v].end())
+                    {
+                      pbKill = m_p[ptThread->m["p"]->v]->r[ptThread->m["f"]->v][lThread]->pbKill;
+                    }
+                    m_mutex.unlock();
+                    JS_SetPropertyStr(jssubctx, jssubglobal, "g_js_run", JS_NewStringLen(jssubctx, pszThread, strlen(pszThread)));
+                  }
+                  delete ptThread;
+                }
+                JS_FreeCString(jsctx, pszThread);
+              }
+              if (pbKill != NULL)
+              {
+                JS_SetInterruptHandler(jssubrun, maestroInterrupt, pbKill);
+              }
+              JSValue jssubres = JS_Eval(jssubctx, ptFlow->m["Script"]->v.data(), ptFlow->m["Script"]->v.size(), "<embedded>", JS_EVAL_TYPE_GLOBAL);
+              if (pbKill != NULL)
+              {
+                JS_SetInterruptHandler(jssubrun, NULL, NULL);
+              }
+              if (JS_IsException(jssubres))
+              {
+                JSValue jssubexc = JS_GetException(jssubctx);
+                if (JS_IsError(jssubctx, jssubexc))
+                {
+                  JSValue jssubmsg = JS_GetPropertyStr(jssubctx, jssubexc, "message");
+                  if (JS_IsException(jssubmsg))
+                  {
+                    JSValue jsdeepexc = JS_GetException(jssubctx);
+                    const char *pszMessage = JS_ToCString(jssubctx, jsdeepexc);
+                    if (pszMessage != NULL)
+                    {
+                      e = pszMessage;
+                      JS_FreeCString(jssubctx, pszMessage);
+                    }
+                    else
+                    {
+                      e = "Failed to retrieve the exception from the message from the exception from the script.";
+                    }
+                    JS_FreeValue(jssubctx, jsdeepexc);
+                  }
+                  else if (JS_IsString(jssubmsg))
+                  {
+                    size_t unLength = 0;
+                    const char *pszMessage = JS_ToCStringLen(jssubctx, &unLength, jssubmsg);
+                    if (pszMessage != NULL)
+                    {
+                      JSValue jssubstk = JS_GetPropertyStr(jssubctx, jssubexc, "stack");
+                      e.assign(pszMessage, unLength);
+                      if (JS_IsString(jssubstk))
+                      {
+                        const char *pszStk = JS_ToCString(jssubctx, jssubstk);
+                        if (pszStk != NULL)
+                        {
+                          e += (string)" " + pszStk;
+                          JS_FreeCString(jssubctx, pszStk);
+                        }
+                      }
+                      JS_FreeValue(jssubctx, jssubstk);
+                      JS_FreeCString(jssubctx, pszMessage);
+                    }
+                    else
+                    {
+                      e = "Failed to retrieve the message within the exception from the script.";
+                    }
+                  }
+                  else
+                  {
+                    e = "Encountered a non-string message within the exception from the script.";
+                  }
+                }
+                else
+                {
+                  e = "Encountered a non-error exception from the script.";
+                }
+                JS_FreeValue(jssubctx, jssubexc);
+              }
+              else
+              {
+                JSValue jssuberror = JS_GetPropertyStr(jssubctx, jssubglobal, "g_js_error"), jssubresponse = JS_GetPropertyStr(jssubctx, jssubglobal, "g_js_response"), jssubstatus = JS_GetPropertyStr(jssubctx, jssubglobal, "g_js_status");
+                const char *pszError = JS_ToCString(jssubctx, jssuberror), *pszResponse = JS_ToCString(jssubctx, jssubresponse), *pszStatus = JS_ToCString(jssubctx, jssubstatus);
+                if (pszStatus != NULL)
+                {
+                  if ((string)pszStatus == "okay")
+                  {
+                    b = true;
+                  }
+                  JS_FreeCString(jssubctx, pszStatus);
+                }
+                JS_FreeValue(jssubctx, jssubstatus);
+                if (pszError != NULL)
+                {
+                  if (strlen(pszError) > 0)
+                  {
+                    e = pszError;
+                  }
+                  JS_FreeCString(jssubctx, pszError);
+                }
+                JS_FreeValue(jssubctx, jssuberror);
+                if (pszResponse != NULL)
+                {
+                  JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, pszResponse, strlen(pszResponse)));
+                  JS_FreeCString(jssubctx, pszResponse);
+                }
+                JS_FreeValue(jssubctx, jssubresponse);
               }
               JS_FreeValue(jssubctx, jssubglobal);
               JS_FreeValue(jssubctx, jssubres);

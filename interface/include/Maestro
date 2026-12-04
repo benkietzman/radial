@@ -173,6 +173,7 @@ class Maestro : public Interface
   JSValue js_email(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_esc(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_flow(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_flowResponse(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_getError(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_getInterfaces(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_getLinks(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
