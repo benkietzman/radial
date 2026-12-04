@@ -120,6 +120,7 @@ class Maestro : public Interface
   bool haveAccessRequest(const string strPlan, const string strAccess, const string strScope, const bool bMutex = true);
   bool isOwner(radialUser &d, const string p);
   bool isOwner(const string id, const string p, const bool a = false);
+  bool isProper(const string n);
   void load(string strPrefix);
   bool kill(radialUser &d, string &e);
   bool owners(radialUser &d, string &e);

@@ -1514,85 +1514,92 @@ bool Maestro::flowAdd(radialUser &d, string &e)
     string f = i->m["Flow"]->v, p = i->m["Plan"]->v;
     if (isOwner(d, p))
     {
-      bool bDataDirectoryAdd = false;
-      string id, t, strDataWrite, strOwner;
-      stringstream ssP(p);
-      getline(ssP, t, '_');
-      getline(ssP, id);
-      m_mutex.lock();
-      if (m_p.find(p) != m_p.end())
+      if (isProper(f))
       {
-        strOwner = m_p[p]->owner;
-        if (m_p[p]->f.find(f) == m_p[p]->f.end())
+        bool bDataDirectoryAdd = false;
+        string id, t, strDataWrite, strOwner;
+        stringstream ssP(p);
+        getline(ssP, t, '_');
+        getline(ssP, id);
+        m_mutex.lock();
+        if (m_p.find(p) != m_p.end())
         {
-          b = true;
-          if (m_p[p]->f.empty())
+          strOwner = m_p[p]->owner;
+          if (m_p[p]->f.find(f) == m_p[p]->f.end())
           {
-            bDataDirectoryAdd = true;
+            b = true;
+            if (m_p[p]->f.empty())
+            {
+              bDataDirectoryAdd = true;
+            }
+            i->j(strDataWrite);
+            m_p[p]->f[f] = new Json(i);
           }
-          i->j(strDataWrite);
-          m_p[p]->f[f] = new Json(i);
+          else
+          {
+            e = "Flow already exists.";
+          }
         }
         else
         {
-          e = "Flow already exists.";
+          e = "Plan not found.";
+        }
+        m_mutex.unlock();
+        if (b && i->val({"_broadcast"}) != "1")
+        {
+          list<string> nodes;
+          Json *ptLive = new Json;
+          if (bDataDirectoryAdd)
+          {
+            if (dataDirectoryAdd(m_strHandle, {p, "f"}, e))
+            {
+              if (!strDataWrite.empty() && !dataWrite(m_strHandle, {p, "f", f}, strDataWrite, e))
+              {
+                ssChat.str("");
+                ssChat << char(3) << "00,06 " << p << " | f | " << f << " " << char(3) << " " << char(2) << char(3) << "07Interface::dataWrite() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
+                chat("#maestro", ssChat.str());
+              }
+            }
+            else
+            {
+              ssChat.str("");
+              ssChat << char(3) << "00,06 " << p << " | f " << char(3) << " " << char(2) << char(3) << "07Interface::dataDirectoryAdd() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
+              chat("#maestro", ssChat.str());
+            }
+          }
+          m_mutexShare.lock();
+          for (auto &link : m_l)
+          {
+            if (link->interfaces.find("maestro") != link->interfaces.end())
+            {
+              nodes.push_back(link->strNode);
+            }
+          }
+          m_mutexShare.unlock();
+          while (!nodes.empty())
+          {
+            Json *ptLink = new Json(d.r);
+            ptLink->i("Interface", "maestro");
+            ptLink->i("Node", nodes.front());
+            ptLink->i("Function", "flowAdd");
+            ptLink->m["Request"]->i("_broadcast", "1", '1');
+            hub("link", ptLink);
+            delete ptLink;
+            nodes.pop_front();
+          }
+          ssChat.str("");
+          ssChat << char(3) << "00,06 " << strOwner << " | " << f << " " << char(3) << " " << char(2) << char(3) << "03Flow added by " << d.f << " " << d.l << " (" << d.u << ")." << char(3) << char(2);
+          chat("#maestro", ssChat.str());
+          ptLive->i("Action", "flowAdd");
+          ptLive->i("Plan", p);
+          ptLive->i("Flow", f);
+          live("Maestro", "", ptLive);
+          delete ptLive;
         }
       }
       else
       {
-        e = "Plan not found.";
-      }
-      m_mutex.unlock();
-      if (b && i->val({"_broadcast"}) != "1")
-      {
-        list<string> nodes;
-        Json *ptLive = new Json;
-        if (bDataDirectoryAdd)
-        {
-          if (dataDirectoryAdd(m_strHandle, {p, "f"}, e))
-          {
-            if (!strDataWrite.empty() && !dataWrite(m_strHandle, {p, "f", f}, strDataWrite, e))
-            {
-              ssChat.str("");
-              ssChat << char(3) << "00,06 " << p << " | f | " << f << " " << char(3) << " " << char(2) << char(3) << "07Interface::dataWrite() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
-              chat("#maestro", ssChat.str());
-            }
-          }
-          else
-          {
-            ssChat.str("");
-            ssChat << char(3) << "00,06 " << p << " | f " << char(3) << " " << char(2) << char(3) << "07Interface::dataDirectoryAdd() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
-            chat("#maestro", ssChat.str());
-          }
-        }
-        m_mutexShare.lock();
-        for (auto &link : m_l)
-        {
-          if (link->interfaces.find("maestro") != link->interfaces.end())
-          {
-            nodes.push_back(link->strNode);
-          }
-        }
-        m_mutexShare.unlock();
-        while (!nodes.empty())
-        {
-          Json *ptLink = new Json(d.r);
-          ptLink->i("Interface", "maestro");
-          ptLink->i("Node", nodes.front());
-          ptLink->i("Function", "flowAdd");
-          ptLink->m["Request"]->i("_broadcast", "1", '1');
-          hub("link", ptLink);
-          delete ptLink;
-          nodes.pop_front();
-        }
-        ssChat.str("");
-        ssChat << char(3) << "00,06 " << strOwner << " | " << f << " " << char(3) << " " << char(2) << char(3) << "03Flow added by " << d.f << " " << d.l << " (" << d.u << ")." << char(3) << char(2);
-        chat("#maestro", ssChat.str());
-        ptLive->i("Action", "flowAdd");
-        ptLive->i("Plan", p);
-        ptLive->i("Flow", f);
-        live("Maestro", "", ptLive);
-        delete ptLive;
+        e = "Please provide a proper Flow name that can be used in the Linux file-system.";
       }
     }
     else
@@ -2472,6 +2479,22 @@ bool Maestro::isOwner(const string id, const string p, const bool a)
   else
   {
     e = "Please provide a valid plan.";
+  }
+
+  return b;
+}
+// }}}
+// {{{ isProper()
+bool Maestro::isProper(const string n)
+{
+  bool b = true;
+
+  for (size_t i = 0; b && i < n.size(); i++)
+  {
+    if (n[i] == '\0' || n[i] == '\b' || n[i] == '\n' || n[i] == '\r' || n[i] == '\t' || n[i] == '/')
+    {
+      b = false;
+    }
   }
 
   return b;
@@ -9924,83 +9947,90 @@ bool Maestro::scheduleAdd(radialUser &d, string &e)
     string p = i->m["Plan"]->v, s = i->m["Schedule"]->v;
     if (isOwner(d, p))
     {
-      bool bDataDirectoryAdd = false;
-      string id, strDataWrite, strOwner, t;
-      stringstream ssP(p);
-      getline(ssP, t, '_');
-      getline(ssP, id);
-      m_mutex.lock();
-      if (m_p.find(p) != m_p.end())
+      if (isProper(s))
       {
-        strOwner = m_p[p]->owner;
-        if (m_p[p]->s.find(s) == m_p[p]->s.end())
+        bool bDataDirectoryAdd = false;
+        string id, strDataWrite, strOwner, t;
+        stringstream ssP(p);
+        getline(ssP, t, '_');
+        getline(ssP, id);
+        m_mutex.lock();
+        if (m_p.find(p) != m_p.end())
         {
-          b = true;
-          if (m_p[p]->s.empty())
+          strOwner = m_p[p]->owner;
+          if (m_p[p]->s.find(s) == m_p[p]->s.end())
           {
-            bDataDirectoryAdd = true;
+            b = true;
+            if (m_p[p]->s.empty())
+            {
+              bDataDirectoryAdd = true;
+            }
+            i->j(strDataWrite);
+            m_p[p]->s[s] = new Json(i);
+            if (isMasterSettled() && isMaster())
+            {
+              m_bLoadSchedules = true;
+            }
           }
-          i->j(strDataWrite);
-          m_p[p]->s[s] = new Json(i);
-          if (isMasterSettled() && isMaster())
+          else
           {
-            m_bLoadSchedules = true;
+            e = "Schedule already exists.";
           }
         }
         else
         {
-          e = "Schedule already exists.";
+          e = "Plan not found.";
+        }
+        m_mutex.unlock();
+        if (b && i->val({"_broadcast"}) != "1")
+        {
+          list<string> nodes;
+          Json *ptLive = new Json;
+          if (bDataDirectoryAdd && !dataDirectoryAdd(m_strHandle, {p, "s"}, e))
+          {
+            ssChat.str("");
+            ssChat << char(3) << "00,06 " << p << " | s " << char(3) << " " << char(2) << char(3) << "07Interface::dataDirectoryAdd() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
+            chat("#maestro", ssChat.str());
+          }
+          if (!strDataWrite.empty() && !dataWrite(m_strHandle, {p, "s", s}, strDataWrite, e))
+          {
+            ssChat.str("");
+            ssChat << char(3) << "00,06 " << p << " | s | " << s << " " << char(3) << " " << char(2) << char(3) << "07Interface::dataWrite() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
+            chat("#maestro", ssChat.str());
+          }
+          m_mutexShare.lock();
+          for (auto &link : m_l)
+          {
+            if (link->interfaces.find("maestro") != link->interfaces.end())
+            {
+              nodes.push_back(link->strNode);
+            }
+          }
+          m_mutexShare.unlock();
+          while (!nodes.empty())
+          {
+            Json *ptLink = new Json(d.r);
+            ptLink->i("Interface", "maestro");
+            ptLink->i("Node", nodes.front());
+            ptLink->i("Function", "scheduleAdd");
+            ptLink->m["Request"]->i("_broadcast", "1", '1');
+            hub("link", ptLink);
+            delete ptLink;
+            nodes.pop_front();
+          }
+          ssChat.str("");
+          ssChat << char(3) << "00,06 " << strOwner << " | " << s << " " << char(3) << " " << char(2) << char(3) << "03Schedule added by " << d.f << " " << d.l << " (" << d.u << ")." << char(3) << char(2);
+          chat("#maestro", ssChat.str());
+          ptLive->i("Action", "scheduleAdd");
+          ptLive->i("Plan", p);
+          ptLive->i("Schedule", s);
+          live("Maestro", "", ptLive);
+          delete ptLive;
         }
       }
       else
       {
-        e = "Plan not found.";
-      }
-      m_mutex.unlock();
-      if (b && i->val({"_broadcast"}) != "1")
-      {
-        list<string> nodes;
-        Json *ptLive = new Json;
-        if (bDataDirectoryAdd && !dataDirectoryAdd(m_strHandle, {p, "s"}, e))
-        {
-          ssChat.str("");
-          ssChat << char(3) << "00,06 " << p << " | s " << char(3) << " " << char(2) << char(3) << "07Interface::dataDirectoryAdd() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
-          chat("#maestro", ssChat.str());
-        }
-        if (!strDataWrite.empty() && !dataWrite(m_strHandle, {p, "s", s}, strDataWrite, e))
-        {
-          ssChat.str("");
-          ssChat << char(3) << "00,06 " << p << " | s | " << s << " " << char(3) << " " << char(2) << char(3) << "07Interface::dataWrite() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
-          chat("#maestro", ssChat.str());
-        }
-        m_mutexShare.lock();
-        for (auto &link : m_l)
-        {
-          if (link->interfaces.find("maestro") != link->interfaces.end())
-          {
-            nodes.push_back(link->strNode);
-          }
-        }
-        m_mutexShare.unlock();
-        while (!nodes.empty())
-        {
-          Json *ptLink = new Json(d.r);
-          ptLink->i("Interface", "maestro");
-          ptLink->i("Node", nodes.front());
-          ptLink->i("Function", "scheduleAdd");
-          ptLink->m["Request"]->i("_broadcast", "1", '1');
-          hub("link", ptLink);
-          delete ptLink;
-          nodes.pop_front();
-        }
-        ssChat.str("");
-        ssChat << char(3) << "00,06 " << strOwner << " | " << s << " " << char(3) << " " << char(2) << char(3) << "03Schedule added by " << d.f << " " << d.l << " (" << d.u << ")." << char(3) << char(2);
-        chat("#maestro", ssChat.str());
-        ptLive->i("Action", "scheduleAdd");
-        ptLive->i("Plan", p);
-        ptLive->i("Schedule", s);
-        live("Maestro", "", ptLive);
-        delete ptLive;
+        e = "Please provide a proper Schedule name that can be used in the Linux file-system.";
       }
     }
     else
@@ -10828,82 +10858,89 @@ bool Maestro::serviceAdd(radialUser &d, string &e)
     string p = i->m["Plan"]->v, s = i->m["Service"]->v;
     if (isOwner(d, p))
     {
-      bool bDataDirectoryAdd = false;
-      string id, strDataWrite, t;
-      stringstream ssP(p);
-      getline(ssP, t, '_');
-      getline(ssP, id);
-      m_mutex.lock();
-      if (m_p.find(p) != m_p.end())
+      if (isProper(s))
       {
-        if (m_p[p]->d.find(s) == m_p[p]->d.end())
+        bool bDataDirectoryAdd = false;
+        string id, strDataWrite, t;
+        stringstream ssP(p);
+        getline(ssP, t, '_');
+        getline(ssP, id);
+        m_mutex.lock();
+        if (m_p.find(p) != m_p.end())
         {
-          b = true;
-          if (m_p[p]->d.empty())
+          if (m_p[p]->d.find(s) == m_p[p]->d.end())
           {
-            bDataDirectoryAdd = true;
-          }
-          i->j(strDataWrite);
-            m_p[p]->d[s] = new Json(i);
-            if (isMasterSettled() && isMaster())
+            b = true;
+            if (m_p[p]->d.empty())
             {
-              m_bLoadServices = true;
+              bDataDirectoryAdd = true;
             }
+            i->j(strDataWrite);
+              m_p[p]->d[s] = new Json(i);
+              if (isMasterSettled() && isMaster())
+              {
+                m_bLoadServices = true;
+              }
+          }
+          else
+          {
+            e = "Service already exists.";
+          }
         }
         else
         {
-          e = "Service already exists.";
+          e = "Plan not found.";
+        }
+        m_mutex.unlock();
+        if (b && i->val({"_broadcast"}) != "1")
+        {
+          list<string> nodes;
+          Json *ptLive = new Json;
+          if (bDataDirectoryAdd && !dataDirectoryAdd(m_strHandle, {p, "d"}, e))
+          {
+            ssChat.str("");
+            ssChat << char(3) << "00,06 " << p << " | d " << char(3) << " " << char(2) << char(3) << "07Interface::dataDirectoryAdd() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
+            chat("#maestro", ssChat.str());
+          }
+          if (!strDataWrite.empty() && !dataWrite(m_strHandle, {p, "d", s}, strDataWrite, e))
+          {
+            ssChat.str("");
+            ssChat << char(3) << "00,06 " << p << " | d | " << s << " " << char(3) << " " << char(2) << char(3) << "07Interface::dataWrite() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
+            chat("#maestro", ssChat.str());
+          }
+          m_mutexShare.lock();
+          for (auto &link : m_l)
+          {
+            if (link->interfaces.find("maestro") != link->interfaces.end())
+            {
+              nodes.push_back(link->strNode);
+            }
+          }
+          m_mutexShare.unlock();
+          while (!nodes.empty())
+          {
+            Json *ptLink = new Json(d.r);
+            ptLink->i("Interface", "maestro");
+            ptLink->i("Node", nodes.front());
+            ptLink->i("Function", "serviceAdd");
+            ptLink->m["Request"]->i("_broadcast", "1", '1');
+            hub("link", ptLink);
+            delete ptLink;
+            nodes.pop_front();
+          }
+          ssChat.str("");
+          ssChat << char(3) << "00,06 " << p << " | " << s << " " << char(3) << " " << char(2) << char(3) << "03Service added by " << d.f << " " << d.l << " (" << d.u << ")." << char(3) << char(2);
+          chat("#maestro", ssChat.str());
+          ptLive->i("Action", "serviceAdd");
+          ptLive->i("Plan", p);
+          ptLive->i("Service", s);
+          live("Maestro", "", ptLive);
+          delete ptLive;
         }
       }
       else
       {
-        e = "Plan not found.";
-      }
-      m_mutex.unlock();
-      if (b && i->val({"_broadcast"}) != "1")
-      {
-        list<string> nodes;
-        Json *ptLive = new Json;
-        if (bDataDirectoryAdd && !dataDirectoryAdd(m_strHandle, {p, "d"}, e))
-        {
-          ssChat.str("");
-          ssChat << char(3) << "00,06 " << p << " | d " << char(3) << " " << char(2) << char(3) << "07Interface::dataDirectoryAdd() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
-          chat("#maestro", ssChat.str());
-        }
-        if (!strDataWrite.empty() && !dataWrite(m_strHandle, {p, "d", s}, strDataWrite, e))
-        {
-          ssChat.str("");
-          ssChat << char(3) << "00,06 " << p << " | d | " << s << " " << char(3) << " " << char(2) << char(3) << "07Interface::dataWrite() " << e << " [" << d.f << " " << d.l << " (" << d.u << ")]" << char(3) << char(2);
-          chat("#maestro", ssChat.str());
-        }
-        m_mutexShare.lock();
-        for (auto &link : m_l)
-        {
-          if (link->interfaces.find("maestro") != link->interfaces.end())
-          {
-            nodes.push_back(link->strNode);
-          }
-        }
-        m_mutexShare.unlock();
-        while (!nodes.empty())
-        {
-          Json *ptLink = new Json(d.r);
-          ptLink->i("Interface", "maestro");
-          ptLink->i("Node", nodes.front());
-          ptLink->i("Function", "serviceAdd");
-          ptLink->m["Request"]->i("_broadcast", "1", '1');
-          hub("link", ptLink);
-          delete ptLink;
-          nodes.pop_front();
-        }
-        ssChat.str("");
-        ssChat << char(3) << "00,06 " << p << " | " << s << " " << char(3) << " " << char(2) << char(3) << "03Service added by " << d.f << " " << d.l << " (" << d.u << ")." << char(3) << char(2);
-        chat("#maestro", ssChat.str());
-        ptLive->i("Action", "serviceAdd");
-        ptLive->i("Plan", p);
-        ptLive->i("Service", s);
-        live("Maestro", "", ptLive);
-        delete ptLive;
+        e = "Please provide a proper Service name that can be used in the Linux file-system.";
       }
     }
     else
