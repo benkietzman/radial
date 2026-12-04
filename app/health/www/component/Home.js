@@ -71,7 +71,6 @@ export default
         {
           s.health = null;
           s.health = {};
-console.log(response);
           if (response.Response)
           {
             if (c.isParam(nav, 'app'))
