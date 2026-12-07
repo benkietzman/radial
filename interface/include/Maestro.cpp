@@ -9408,6 +9408,26 @@ void Maestro::load(string strPrefix)
     else
     {
       bLoaded = false;
+      for (auto &i : p)
+      {
+        if (i.second->a != NULL)
+        {
+          delete i.second->a;
+        }
+        for (auto &j : i.second->d)
+        {
+          delete j.second;
+        }
+        for (auto &j : i.second->f)
+        {
+          delete j.second;
+        }
+        for (auto &j : i.second->s)
+        {
+          delete j.second;
+        }
+        delete i.second;
+      }
       ssChat.str("");
       ssChat << char(2) << char(3) << "04Failed to load plans." << char(3) << char(2);
       chat("#maestro", ssChat.str());
