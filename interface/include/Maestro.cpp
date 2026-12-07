@@ -88,6 +88,8 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   jsreg("alert", 3, "alert(user, message, html)", "Provides the ability to send a message to a given user via the Alert framework.");
   jsreg("application", 2, "application(application, message)", "Provides the ability to send a message to a given application that is connected to Radial.");
   jsreg("applicationNotify", 2, "application(application, message)", "Provides the ability to send a message to the primary/backup developers of an application via the Alert framework.");
+  jsreg("atob", 1, "atob(input)", "Provides the ability to Base64 decode a string.");
+  jsreg("btoa", 1, "btoa(input)", "Provides the ability to Base64 encode a string.");
   jsreg("centralmon", 2, "centralmon(server, process)", "Provides the ability to retrieve server and/or process information from Central Monitor.");
   jsreg("chat", 3, "chat(target, message, source)", "Provides the ability to send a message to a given channel or user in Internet Relay Chat (IRC) by default or to a user in Live using a Source of live.");
   jsreg("command", 5, "command(command, arguments, input, timeout, node)", "Provides the ability to send a command to any Radial server.");
