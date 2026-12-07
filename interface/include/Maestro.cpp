@@ -9311,6 +9311,7 @@ void Maestro::load(string strPrefix)
                         }
                       }
                     }
+                    delete dl;
                   }
                   else
                   {
@@ -9343,6 +9344,7 @@ void Maestro::load(string strPrefix)
                         }
                       }
                     }
+                    delete dl;
                     if (isMasterSettled() && isMaster())
                     {
                       m_bLoadSchedules = true;
@@ -9374,6 +9376,7 @@ void Maestro::load(string strPrefix)
             ssChat << char(2) << char(3) << "07Interface::db(dbCentral" << ((ptPlan->t == 'a')?"application":"user") << "s) [" << m_strHandle << "," << i.first << "] " << e << char(3) << char(2);
             chat("#maestro", ssChat.str());
           }
+          delete ptData;
           p[i.first] = ptPlan;
         }
       }
