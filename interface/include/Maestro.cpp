@@ -2658,7 +2658,6 @@ JSValue Maestro::js_applicationNotify(JSContext *jsctx, JSValueConst, int argc, 
 // {{{ js_atob()
 JSValue Maestro::js_atob(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
-  bool b = false;
   string e, strOutput;
   JSValue jsglobal = JS_GetGlobalObject(jsctx);
 
@@ -2694,7 +2693,6 @@ JSValue Maestro::js_atob(JSContext *jsctx, JSValueConst, int argc, JSValueConst 
 // {{{ js_btoa()
 JSValue Maestro::js_btoa(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
-  bool b = false;
   string e, strOutput;
   JSValue jsglobal = JS_GetGlobalObject(jsctx);
 
