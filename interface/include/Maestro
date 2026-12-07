@@ -155,6 +155,8 @@ class Maestro : public Interface
   JSValue js_alert(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_application(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_applicationNotify(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_atob(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_btoa(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_centralmon(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_chat(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_command(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);

@@ -2653,6 +2653,78 @@ JSValue Maestro::js_applicationNotify(JSContext *jsctx, JSValueConst, int argc, 
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// {{{ js_atob()
+JSValue Maestro::js_atob(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e, strOutput;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (argc == 1)
+  {
+    const chat *pszInput = JS_ToCString(jsctx, argv[0]);
+    if (pszInput != NULL)
+    {
+      m_manip.decodeBase64(pszInput, strOutput);
+    }
+    else
+    {
+      e = "Please provide the input.";
+    }
+    if (pszInput != NULL)
+    {
+      JS_FreeCString(jsctx, pszInput);
+    }
+  }
+  else
+  {
+    e = "Please provide the input.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewStringLen(jsctx, strOutput.c_str(), strOutput.size());
+}
+// }}}
+// {{{ js_btoa()
+JSValue Maestro::js_btoa(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e, strOutput;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (argc == 1)
+  {
+    const chat *pszInput = JS_ToCString(jsctx, argv[0]);
+    if (pszInput != NULL)
+    {
+      m_manip.encodeBase64(pszInput, strOutput);
+    }
+    else
+    {
+      e = "Please provide the input.";
+    }
+    if (pszInput != NULL)
+    {
+      JS_FreeCString(jsctx, pszInput);
+    }
+  }
+  else
+  {
+    e = "Please provide the input.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewStringLen(jsctx, strOutput.c_str(), strOutput.size());
+}
+// }}}
 // {{{ js_centralmon()
 JSValue Maestro::js_centralmon(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
