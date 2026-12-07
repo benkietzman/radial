@@ -2664,7 +2664,7 @@ JSValue Maestro::js_atob(JSContext *jsctx, JSValueConst, int argc, JSValueConst 
 
   if (argc == 1)
   {
-    const chat *pszInput = JS_ToCString(jsctx, argv[0]);
+    const char *pszInput = JS_ToCString(jsctx, argv[0]);
     if (pszInput != NULL)
     {
       m_manip.decodeBase64(pszInput, strOutput);
@@ -2700,7 +2700,7 @@ JSValue Maestro::js_btoa(JSContext *jsctx, JSValueConst, int argc, JSValueConst 
 
   if (argc == 1)
   {
-    const chat *pszInput = JS_ToCString(jsctx, argv[0]);
+    const char *pszInput = JS_ToCString(jsctx, argv[0]);
     if (pszInput != NULL)
     {
       m_manip.encodeBase64(pszInput, strOutput);
