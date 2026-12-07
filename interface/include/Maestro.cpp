@@ -245,6 +245,10 @@ Maestro::~Maestro()
       }
       p.second->r.clear();
     }
+    if (p.second->a != NULL)
+    {
+      delete p.second->a;
+    }
     for (auto &s : p.second->d)
     {
       delete s.second;
