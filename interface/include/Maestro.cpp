@@ -3330,9 +3330,9 @@ JSValue Maestro::js_dataOpen(JSContext *jsctx, JSValueConst na, int argc, JSValu
               a.push_back("all write-only");
               a.push_back((string)pszHandle+" write-only");
             }
-            for (auto &p : ptPath->l)
+            for (auto &i : ptPath->l)
             {
-              path.push_back(p->v);
+              path.push_back(i->v);
             }
             if (haveAccess(jsctx, "data", a, e))
             {
