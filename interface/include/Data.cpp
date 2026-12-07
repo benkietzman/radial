@@ -737,6 +737,7 @@ void Data::dataSocket(string strPrefix, int fdSocket, SSL_CTX *ctx)
                         {
                           if ((fdFile = open(strPath.c_str(), O_RDONLY)) >= 0)
                           {
+chat("#maestro", strPath + ":  opened");
                             j = new Json;
                             j->i("Status", "okay");
                             j->j(strSocketWriteBuffer);
@@ -745,6 +746,7 @@ void Data::dataSocket(string strPrefix, int fdSocket, SSL_CTX *ctx)
                           }
                           else
                           {
+chat("#maestro", strPath + (string)":  " + strerror(errno));
                             bFileClose = true;
                             j = new Json;
                             j->i("Status", "error");
