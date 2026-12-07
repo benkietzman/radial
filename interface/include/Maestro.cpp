@@ -3352,9 +3352,13 @@ JSValue Maestro::js_dataOpen(JSContext *jsctx, JSValueConst na, int argc, JSValu
                 m_mutex.lock();
                 if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end())
                 {
-                  while (m_p[p]->r[f][t]->nData != -1 && m_p[p]->r[f][t]->datas.find(m_p[p]->r[f][t]->nData) != m_p[p]->r[f][t]->datas.end())
+                  while (m_p[p]->r[f][t]->datas.find(m_p[p]->r[f][t]->nData) != m_p[p]->r[f][t]->datas.end())
                   {
                     m_p[p]->r[f][t]->nData++;
+                    if (m_p[p]->r[f][t]->nData == -1)
+                    {
+                      m_p[p]->r[f][t]->nData++;
+                    }
                   }
                   nID = m_p[p]->r[f][t]->nData;
                   m_p[p]->r[f][t]->datas[nID] = ptData;
@@ -5154,9 +5158,12 @@ JSValue Maestro::js_mutexCreate(JSContext *jsctx, JSValueConst na, int argc, JSV
         m_mutex.lock();
         if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end())
         {
-          while (m_p[p]->r[f][t]->nMutex != -1 && m_p[p]->r[f][t]->mutexes.find(m_p[p]->r[f][t]->nMutex) != m_p[p]->r[f][t]->mutexes.end())
+          while (m_p[p]->r[f][t]->mutexes.find(m_p[p]->r[f][t]->nMutex) != m_p[p]->r[f][t]->mutexes.end())
           {
-            m_p[p]->r[f][t]->nMutex++;
+            if (m_p[p]->r[f][t]->nMutex == -1)
+            {
+              m_p[p]->r[f][t]->nMutex++;
+            }
           }
           nID = m_p[p]->r[f][t]->nMutex;
           m_p[p]->r[f][t]->mutexes[nID] = new mutex;
@@ -5632,9 +5639,13 @@ JSValue Maestro::js_semCreate(JSContext *jsctx, JSValueConst na, int argc, JSVal
               m_mutex.lock();
               if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end())
               {
-                while (m_p[p]->r[f][t]->nSem != -1 && m_p[p]->r[f][t]->sems.find(m_p[p]->r[f][t]->nSem) != m_p[p]->r[f][t]->sems.end())
+                while (m_p[p]->r[f][t]->sems.find(m_p[p]->r[f][t]->nSem) != m_p[p]->r[f][t]->sems.end())
                 {
                   m_p[p]->r[f][t]->nSem++;
+                  if (m_p[p]->r[f][t]->nSem == -1)
+                  {
+                    m_p[p]->r[f][t]->nSem++;
+                  }
                 }
                 nID = m_p[p]->r[f][t]->nSem;
                 m_p[p]->r[f][t]->sems[nID] = pSem;
@@ -6802,9 +6813,13 @@ JSValue Maestro::js_terminalConnect(JSContext *jsctx, JSValueConst na, int argc,
                 m_mutex.lock();
                 if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end())
                 {
-                  while (m_p[p]->r[f][t]->nTerminal != -1 && m_p[p]->r[f][t]->terminals.find(m_p[p]->r[f][t]->nTerminal) != m_p[p]->r[f][t]->terminals.end())
+                  while (m_p[p]->r[f][t]->terminals.find(m_p[p]->r[f][t]->nTerminal) != m_p[p]->r[f][t]->terminals.end())
                   {
                     m_p[p]->r[f][t]->nTerminal++;
+                    if (m_p[p]->r[f][t]->nTerminal == -1)
+                    {
+                      m_p[p]->r[f][t]->nTerminal++;
+                    }
                   }
                   nID = m_p[p]->r[f][t]->nTerminal;
                   m_p[p]->r[f][t]->terminals[m_p[p]->r[f][t]->nTerminal] = ptInfo;
@@ -8880,9 +8895,13 @@ JSValue Maestro::js_threadCreate(JSContext *jsctx, JSValueConst na, int argc, JS
               m_mutex.lock();
               if (m_p.find(p) != m_p.end() && m_p[p]->r.find(f) != m_p[p]->r.end() && m_p[p]->r[f].find(t) != m_p[p]->r[f].end())
               {
-                while (m_p[p]->r[f][t]->nThread != -1 && m_p[p]->r[f][t]->threads.find(m_p[p]->r[f][t]->nThread) != m_p[p]->r[f][t]->threads.end())
+                while (m_p[p]->r[f][t]->threads.find(m_p[p]->r[f][t]->nThread) != m_p[p]->r[f][t]->threads.end())
                 {
                   m_p[p]->r[f][t]->nThread++;
+                  if (m_p[p]->r[f][t]->nThread == -1)
+                  {
+                    m_p[p]->r[f][t]->nThread++;
+                  }
                 }
                 nID = m_p[p]->r[f][t]->nThread;
                 ptThread->pThread = new thread(&Maestro::flowThread, this, sp, strPlan, strFlow, strRequest, nID, pszRun);
