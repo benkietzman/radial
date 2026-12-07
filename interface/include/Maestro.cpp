@@ -9275,6 +9275,7 @@ void Maestro::load(string strPrefix)
                         }
                       }
                     }
+                    delete dl;
                     if (isMasterSettled() && isMaster())
                     {
                       m_bLoadServices = true;
