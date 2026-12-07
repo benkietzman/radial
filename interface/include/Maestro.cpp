@@ -4441,18 +4441,15 @@ JSValue Maestro::js_getLinks(JSContext *jsctx, JSValueConst, int argc, JSValueCo
   for (auto &l : m_l)
   {
     Json *ptLink = new Json;
-    ptLink->i("Authenticated", ((l->bAuthenticated)?"1":"0"), ((l->bAuthenticated)?'1':'0'));
     ptLink->m["Interfaces"] = new Json;
     for (auto &i : l->interfaces)
     {
       ptLink->m["Interfaces"]->m[i.first] = new Json;
       ptLink->m["Interfaces"]->m[i.first]->i("AccessFunction", i.second->strAccessFunction);
       ptLink->m["Interfaces"]->m[i.first]->i("Command", i.second->strCommand);
-      ptLink->m["Interfaces"]->m[i.first]->i("Memory", to_string(i.second->ulMemory), 'n');
       ptLink->m["Interfaces"]->m[i.first]->i("Pid", to_string(i.second->nPid), 'n');
       ptLink->m["Interfaces"]->m[i.first]->i("Respawn", ((i.second->bRespawn)?"1":"0"), ((i.second->bRespawn)?'1':'0'));
       ptLink->m["Interfaces"]->m[i.first]->i("Restricted", ((i.second->bRestricted)?"1":"0"), ((i.second->bRestricted)?'1':'0'));
-      ptLink->m["Interfaces"]->m[i.first]->i("Shutdown", ((i.second->bShutdown)?"1":"0"), ((i.second->bShutdown)?'1':'0'));
       ptLink->m["Interfaces"]->m[i.first]->i("Valgrind", ((i.second->bValgrind)?"1":"0"), ((i.second->bValgrind)?'1':'0'));
     }
     ptLink->i("Node", l->strNode);
