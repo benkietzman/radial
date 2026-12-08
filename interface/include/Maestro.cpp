@@ -6568,28 +6568,21 @@ JSValue Maestro::js_storageAdd(JSContext *jsctx, JSValueConst, int argc, JSValue
     const char *pszKeys = JS_ToCString(jsctx, argv[0]), *pszData = JS_ToCString(jsctx, argv[1]);
     if (pszKeys != NULL && pszData != NULL)
     {
-      if (haveAccess(jsctx, "storage", {"add"}, e))
+      string p;
+      if (getPlan(jsctx, p, e) && haveAccess(jsctx, "storage", {"add"}, e))
       {
-        list<string> keys;
-        Json *ptKeys = new Json(pszKeys);
+        list<string> keys = {"maestro", p};
+        Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
         for (auto &key : ptKeys->l)
         {
           keys.push_back(key->v);
         }
         delete ptKeys;
-        if (!keys.empty())
+        if (storageAdd(keys, ptData, e))
         {
-          Json *ptData = new Json(pszData);
-          if (storageAdd(keys, ptData, e))
-          {
-            b = true;
-          }
-          delete ptData;
+          b = true;
         }
-        else
-        {
-          e = "Please provide the keys.";
-        }
+        delete ptData;
       }
     }
     else
@@ -6630,25 +6623,19 @@ JSValue Maestro::js_storageRemove(JSContext *jsctx, JSValueConst, int argc, JSVa
     const char *pszKeys = JS_ToCString(jsctx, argv[0]);
     if (pszKeys != NULL)
     {
-      if (haveAccess(jsctx, "storage", {"remove"}, e))
+      string p;
+      if (getPlan(jsctx, p, e) && haveAccess(jsctx, "storage", {"remove"}, e))
       {
-        list<string> keys;
+        list<string> keys = {"maestro", p};
         Json *ptKeys = new Json(pszKeys);
         for (auto &key : ptKeys->l)
         {
           keys.push_back(key->v);
         }
         delete ptKeys;
-        if (!keys.empty())
+        if (storageRemove(keys, e))
         {
-          if (storageRemove(keys, e))
-          {
-            b = true;
-          }
-        }
-        else
-        {
-          e = "Please provide the keys.";
+          b = true;
         }
       }
     }
@@ -6686,26 +6673,30 @@ JSValue Maestro::js_storageRetrieve(JSContext *jsctx, JSValueConst, int argc, JS
     const char *pszKeys = JS_ToCString(jsctx, argv[0]);
     if (pszKeys != NULL)
     {
-      list<string> keys;
-      Json *ptData = new Json, *ptKeys = new Json(pszKeys);
-      for (auto &key : ptKeys->l)
+      string p;
+      if (getPlan(jsctx, p, e))
       {
-        keys.push_back(key->v);
-      }
-      delete ptKeys;
-      if (storageRetrieve(keys, ptData, e))
-      {
-        string j;
-        Json *ptResponse = new Json;
-        b = true;
-        ptResponse->m["Data"] = ptData;
-        ptResponse->j(j);
-        delete ptResponse;
-        JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, j.c_str(), j.size()));
-      }
-      else
-      {
-        delete ptData;
+        list<string> keys = {"maestro", p};
+        Json *ptData = new Json, *ptKeys = new Json(pszKeys);
+        for (auto &key : ptKeys->l)
+        {
+          keys.push_back(key->v);
+        }
+        delete ptKeys;
+        if (storageRetrieve(keys, ptData, e))
+        {
+          string j;
+          Json *ptResponse = new Json;
+          b = true;
+          ptResponse->m["Data"] = ptData;
+          ptResponse->j(j);
+          delete ptResponse;
+          JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, j.c_str(), j.size()));
+        }
+        else
+        {
+          delete ptData;
+        }
       }
     }
     else
@@ -6742,22 +6733,26 @@ JSValue Maestro::js_storageRetrieveKeys(JSContext *jsctx, JSValueConst, int argc
     const char *pszKeys = JS_ToCString(jsctx, argv[0]);
     if (pszKeys != NULL)
     {
-      list<string> keys, subkeys;
-      Json *ptKeys = new Json(pszKeys);
-      for (auto &key : ptKeys->l)
+      string p;
+      if (getPlan(jsctx, p, e))
       {
-        keys.push_back(key->v);
-      }
-      delete ptKeys;
-      if (storageRetrieveKeys(keys, subkeys, e))
-      {
-        string j;
-        Json *ptResponse = new Json;
-        b = true;
-        ptResponse->i("Data", subkeys);
-        ptResponse->j(j);
-        delete ptResponse;
-        JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, j.c_str(), j.size()));
+        list<string> keys = {"maestro", p}, subkeys;
+        Json *ptKeys = new Json(pszKeys);
+        for (auto &key : ptKeys->l)
+        {
+          keys.push_back(key->v);
+        }
+        delete ptKeys;
+        if (storageRetrieveKeys(keys, subkeys, e))
+        {
+          string j;
+          Json *ptResponse = new Json;
+          b = true;
+          ptResponse->i("Data", subkeys);
+          ptResponse->j(j);
+          delete ptResponse;
+          JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, j.c_str(), j.size()));
+        }
       }
     }
     else
@@ -6794,28 +6789,21 @@ JSValue Maestro::js_storageUpdate(JSContext *jsctx, JSValueConst, int argc, JSVa
     const char *pszKeys = JS_ToCString(jsctx, argv[0]), *pszData = JS_ToCString(jsctx, argv[1]);
     if (pszKeys != NULL && pszData != NULL)
     {
-      if (haveAccess(jsctx, "storage", {"update"}, e))
+      string p;
+      if (getPlan(jsctx, p, e) && haveAccess(jsctx, "storage", {"update"}, e))
       {
-        list<string> keys;
-        Json *ptKeys = new Json(pszKeys);
+        list<string> keys = {"maestro", p};
+        Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
         for (auto &key : ptKeys->l)
         {
           keys.push_back(key->v);
         }
         delete ptKeys;
-        if (!keys.empty())
+        if (storageUpdate(keys, ptData, e))
         {
-          Json *ptData = new Json(pszData);
-          if (storageUpdate(keys, ptData, e))
-          {
-            b = true;
-          }
-          delete ptData;
+          b = true;
         }
-        else
-        {
-          e = "Please provide the keys.";
-        }
+        delete ptData;
       }
     }
     else
