@@ -2786,7 +2786,7 @@ JSValue Maestro::js_chat(JSContext *jsctx, JSValueConst, int argc, JSValueConst 
     if (pszTarget != NULL && pszMessage != NULL && (argc < 3 || pszSource != NULL))
     {
       string strPlan;
-      stringstream ssMessage
+      stringstream ssMessage;
       b = true;
       getPlan(jsctx, strPlan, e);
       if (!strPlan.empty())
