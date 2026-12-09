@@ -2778,14 +2778,28 @@ JSValue Maestro::js_centralmon(JSContext *jsctx, JSValueConst, int argc, JSValue
 JSValue Maestro::js_chat(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
 {
   bool b = false;
+  string e;
 
   if (argc >= 2 && argc <= 3)
   {
     const char *pszTarget = JS_ToCString(jsctx, argv[0]), *pszMessage = JS_ToCString(jsctx, argv[1]), *pszSource = ((argc >= 3)?JS_ToCString(jsctx, argv[2]):NULL);
     if (pszTarget != NULL && pszMessage != NULL && (argc < 3 || pszSource != NULL))
     {
+      string strPlan;
+      stringstream ssMessage
       b = true;
-      chat(pszTarget, pszMessage, ((argc >= 3)?pszSource:""));
+      getPlan(jsctx, strPlan, e);
+      if (!strPlan.empty())
+      {
+        m_mutex.lock();
+        if (m_p.find(strPlan) != m_p.end())
+        {
+          strPlan = m_p[strPlan]->owner;
+        }
+        m_mutex.unlock();
+      }
+      ssMessage << char(3) << " " << char(3) << "00,05 " << strPlan << " " << char(3) << " " << pszMessage;
+      chat(pszTarget, ssMessage.str(), ((argc >= 3)?pszSource:""));
     }
     if (pszTarget != NULL)
     {
