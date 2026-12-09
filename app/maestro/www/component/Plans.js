@@ -1050,7 +1050,7 @@ export default
   {{#if p.edit}}
   <button class="btn btn-sm btn-danger bi bi-trash float-end text-nowrap" c-click="planRemove()" title="Remove Plan"> Remove Plan</button>
   {{/if}}
-  <h3>{{p.Owner}}</h3>
+  <h3><a href="#/Plans/{{strPlan}}">{{p.Owner}}</a></h3>
   <div class="row">
     <!-- [[[ accesses -->
     <div class="col-auto">
