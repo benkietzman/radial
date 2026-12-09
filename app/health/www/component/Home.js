@@ -41,8 +41,7 @@ export default
     {
       if (s.health[strKey] && c.isLocalAdmin('Health'))
       {
-        let request = {Interface: 'maestro', 'Function': 'flowExec', Request: {Plan: 'Health', Flow: ((s.health[strKey].enabled == '1')?'disable':'enable'), Request: {system: strKey}}};
-        c.wsRequest('radial', request).then((response) =>
+        c.flowRequest('radial', 'Health', ((s.health[strKey].enabled == '1')?'disable':'enable'), {system: strKey}).then((response) =>
         {
           let error = {};
           s.info.v = null;
@@ -62,8 +61,7 @@ export default
       {
         s.user = {first: c.getUserFirstName().charAt(0).toUpperCase() + c.getUserFirstName().slice(1).toLowerCase(), last: c.getUserLastName().charAt(0).toUpperCase() + c.getUserLastName().slice(1).toLowerCase()};
       }
-      let request = {Interface: 'maestro', 'Function': 'flowExec', Request: {Plan: 'Health', Flow: 'health'}};
-      c.wsRequest('radial', request).then((response) =>
+      c.flowRequest('radial', 'Health', 'health').then((response) =>
       {
         let error = {};
         s.info.v = null;
@@ -133,8 +131,7 @@ export default
     {
       if (s.health[strKey] && (c.isLocalAdmin('Health') || (s.health[strKey].application && c.isLocalAdmin(s.health[strKey].application))))
       {
-        let request = {Interface: 'maestro', 'Function': 'flowExec', Request:{Plan: 'Health', Flow: ((s.health[strKey].silenced == '1')?'unsilence':'silence'), Request: {system: strKey}}};
-        c.wsRequest('radial', request).then((response) =>
+        c.wsRequest('radial', 'Health', ((s.health[strKey].silenced == '1')?'unsilence':'silence'), {system: strKey}).then((response) =>
         {
           let error = {};
           s.info.v = null;

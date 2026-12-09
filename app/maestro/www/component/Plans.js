@@ -322,22 +322,14 @@ export default
         s['error'].v = '';
         s['flowStatus'].v = 'executing flow...';
         s.response.v = '';
-        let request = {Interface: 'maestro', 'Function': 'flowExec', Request: {Plan: s.strPlan, Flow: s.strFlow}};
-        if (s.request.v)
-        {
-          request.Request.Request = JSON.parse(s.request.v);
-        }
-        c.wsRequest('radial', request).then((response) =>
+        c.flowRequest('radial', s.strPlan, s.strFlow, ((s.request.v)?JSON.parse(s.request.v):null)).then((response) =>
         {
           let error = {};
           s['flowStatus'].v = '';
-          if (c.wsResponse(response, error))
+          if (c.flowResponse(response, error))
           {
             s['flowStatus'].v = 'executed flow';
-            if (response.Response && response.Response)
-            {
-              s.response.v = JSON.stringify(response.Response);
-            }
+            s.response.v = JSON.stringify(response);
           }
           else
           {
