@@ -97,6 +97,7 @@ class Maestro : public Interface
   string m_strPassword;
   string m_strSecret;
   string m_strUser;
+  string m_strWardenNode;
   thread *m_pThreadInotify;
   thread *m_pThreadScheduler;
 
@@ -251,6 +252,11 @@ class Maestro : public Interface
   JSValue js_threadDetach(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_threadJoin(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   JSValue js_userNotify(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_vaultAdd(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_vaultRemove(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_vaultRetrieve(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_vaultRetrieveKeys(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
+  JSValue js_vaultUpdate(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   void jsreg(map<string, JSCFunction *> javascript);
   void jsreg(const string strFunction, const int nLength, const string strPrototype, const string strDescription = "");
 };

@@ -48,7 +48,6 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   m_a["logger"] = {"Radial"};
   m_a["notify"] = {"all"};
   m_a["sqlite"] = {"create", "drop", "query"};
-  m_a["storage"] = {"add", "remove", "update"};
   // }}}
   // {{{ functions
   m_functions["accesses"] = &Maestro::accesses;
@@ -184,6 +183,11 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   jsreg("threadDetach", 1, "threadDetach(id)", "Provides the ability to detach a thread.");
   jsreg("threadJoin", 1, "threadJoin(id)", "Provides the ability to join a thread.");
   jsreg("userNotify", 2, "user(user, message)", "Provides the ability to send a message to a user via the Alert framework.");
+  jsreg("vaultAdd", 2, "vaultAdd(keys, data)", "Provides the ability to add data to Warden vault.");
+  jsreg("vaultRemove", 1, "vaultRemove(keys)", "Provides the ability to remove data from Warden vault.");
+  jsreg("vaultRetrieve", 1, "vaultRetrieve(keys)", "Provides the ability to retrieve data from Warden vault.");
+  jsreg("vaultRetrieveKeys", 1, "vaultRetrieveKeys(keys)", "Provides the ability to retrieve key data from Warden vault.");
+  jsreg("vaultUpdate", 2, "vaultUpdate(keys, data)", "Provides the ability to update data into Warden vault.");
   // }}}
   m_strCipher = "AES-256 GCM";
   m_strHandle = "maestro";
@@ -1447,7 +1451,7 @@ void Maestro::callbackInotify(string strPrefix, const string strPath, const stri
   stringstream ssMessage;
 
   strPrefix += "->Maestro::callbackInotify()";
-  if (strPath == m_strData && strFile == ".cred")
+  if ((strPath == m_strData && strFile == ".cred") || (strPath == m_strPath && strFile == "config.json"))
   {
     load(strPrefix);
   }
@@ -6569,7 +6573,7 @@ JSValue Maestro::js_storageAdd(JSContext *jsctx, JSValueConst, int argc, JSValue
     if (pszKeys != NULL && pszData != NULL)
     {
       string p;
-      if (getPlan(jsctx, p, e) && haveAccess(jsctx, "storage", {"add"}, e))
+      if (getPlan(jsctx, p, e))
       {
         list<string> keys = {"maestro", p};
         Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
@@ -6624,7 +6628,7 @@ JSValue Maestro::js_storageRemove(JSContext *jsctx, JSValueConst, int argc, JSVa
     if (pszKeys != NULL)
     {
       string p;
-      if (getPlan(jsctx, p, e) && haveAccess(jsctx, "storage", {"remove"}, e))
+      if (getPlan(jsctx, p, e))
       {
         list<string> keys = {"maestro", p};
         Json *ptKeys = new Json(pszKeys);
@@ -6790,7 +6794,7 @@ JSValue Maestro::js_storageUpdate(JSContext *jsctx, JSValueConst, int argc, JSVa
     if (pszKeys != NULL && pszData != NULL)
     {
       string p;
-      if (getPlan(jsctx, p, e) && haveAccess(jsctx, "storage", {"update"}, e))
+      if (getPlan(jsctx, p, e))
       {
         list<string> keys = {"maestro", p};
         Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
@@ -9231,6 +9235,402 @@ JSValue Maestro::js_userNotify(JSContext *jsctx, JSValueConst, int argc, JSValue
   return JS_NewBool(jsctx, ((b)?1:0));
 }
 // }}}
+// {{{ js_vault
+// {{{ js_vaultAdd()
+JSValue Maestro::js_vaultAdd(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (!m_strWardenNode.empty())
+  {
+    if (m_strWardenNode == m_strNode)
+    {
+      if (m_pWarden != NULL)
+      {
+        if (argc == 2)
+        {
+          const char *pszKeys = JS_ToCString(jsctx, argv[0]), *pszData = JS_ToCString(jsctx, argv[1]);
+          if (pszKeys != NULL && pszData != NULL)
+          {
+            string p;
+            if (getPlan(jsctx, p, e))
+            {
+              list<string> keys = {"Maestro", p};
+              Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
+              for (auto &key : ptKeys->l)
+              {
+                keys.push_back(key->v);
+              }
+              delete ptKeys;
+              if (m_pWarden->vaultAdd(keys, ptData, e))
+              {
+                b = true;
+              }
+              delete ptData;
+            }
+          }
+          else
+          {
+            e = "Please provide the keys and data.";
+          }
+          if (pszKeys != NULL)
+          {
+            JS_FreeCString(jsctx, pszKeys);
+          }
+          if (pszData != NULL)
+          {
+            JS_FreeCString(jsctx, pszData);
+          }
+        }
+        else
+        {
+          e = "Please provide the keys and data.";
+        }
+      }
+      else
+      {
+        e = "Warden has not been initialized.";
+      }
+    }
+    else
+    {
+      Json *ptLink = new Json(d.r);
+      ptLink->i("Interface", "maestro");
+      ptLink->i("Node", n);
+      ptLink->i("User", "radial");
+      ptLink->i("Password", "...");
+      ptLink->i("Function", "vaultAdd");
+      ptLink->m["Request"] = new Json;
+      ptLink->m["Request"]->m["Keys"] = new Json(pszKeys);
+      ptLink->m["Request"]->m["Data"] = new Json(pszData);
+      if (hub("link", ptLink, e))
+      {
+        b = true;
+      }
+      delete ptLink;
+    }
+  }
+  else
+  {
+    e = "Warden node has not been identified.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_vaultRemove()
+JSValue Maestro::js_vaultRemove(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (!m_strWardenNode.empty())
+  {
+    if (m_strWardenNode == m_strNode)
+    {
+      if (m_pWarden != NULL)
+      {
+        if (argc == 1)
+        {
+          const char *pszKeys = JS_ToCString(jsctx, argv[0]);
+          if (pszKeys != NULL)
+          {
+            string p;
+            if (getPlan(jsctx, p, e))
+            {
+              list<string> keys = {"Maestro", p};
+              Json *ptKeys = new Json(pszKeys);
+              for (auto &key : ptKeys->l)
+              {
+                keys.push_back(key->v);
+              }
+              delete ptKeys;
+              if (m_pWarden->vaultRemove(keys, e))
+              {
+                b = true;
+              }
+            }
+          }
+          else
+          {
+            e = "Please provide the keys.";
+          }
+          if (pszKeys != NULL)
+          {
+            JS_FreeCString(jsctx, pszKeys);
+          }
+        }
+        else
+        {
+          e = "Please provide the keys.";
+        }
+      }
+      else
+      {
+        e = "Warden has not been initialized.";
+      }
+    }
+    else
+    {
+      // Determine a way to safely call warden at m_strWardenNode.
+    }
+  }
+  else
+  {
+    e = "Warden node has not been identified.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_vaultRetrieve()
+JSValue Maestro::js_vaultRetrieve(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (!m_strWardenNode.empty())
+  {
+    if (m_strWardenNode == m_strNode)
+    {
+      if (m_pWarden != NULL)
+      {
+        if (argc == 1)
+        {
+          const char *pszKeys = JS_ToCString(jsctx, argv[0]);
+          if (pszKeys != NULL)
+          {
+            string p;
+            if (getPlan(jsctx, p, e))
+            {
+              list<string> keys = {"Maestro", p};
+              Json *ptData = new Json, *ptKeys = new Json(pszKeys);
+              for (auto &key : ptKeys->l)
+              {
+                keys.push_back(key->v);
+              }
+              delete ptKeys;
+              if (m_pWarden->vaultRetrieve(keys, ptData, e))
+              {
+                string j;
+                Json *ptResponse = new Json;
+                b = true;
+                ptResponse->m["Data"] = ptData;
+                ptResponse->j(j);
+                delete ptResponse;
+                JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, j.c_str(), j.size()));
+              }
+              else
+              {
+                delete ptData;
+              }
+            }
+          }
+          else
+          {
+            e = "Please provide the keys.";
+          }
+          if (pszKeys != NULL)
+          {
+            JS_FreeCString(jsctx, pszKeys);
+          }
+        }
+        else
+        {
+          e = "Please provide the keys.";
+        }
+      }
+      else
+      {
+        e = "Warden has not been initialized.";
+      }
+    }
+    else
+    {
+      // Determine a way to safely call warden at m_strWardenNode.
+    }
+  }
+  else
+  {
+    e = "Warden node has not been identified.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_vaultRetrieveKeys()
+JSValue Maestro::js_vaultRetrieveKeys(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (!m_strWardenNode.empty())
+  {
+    if (m_strWardenNode == m_strNode)
+    {
+      if (m_pWarden != NULL)
+      {
+        if (argc == 1)
+        {
+          const char *pszKeys = JS_ToCString(jsctx, argv[0]);
+          if (pszKeys != NULL)
+          {
+            string p;
+            if (getPlan(jsctx, p, e))
+            {
+              list<string> keys = {"Maestro", p}, subkeys;
+              Json *ptKeys = new Json(pszKeys);
+              for (auto &key : ptKeys->l)
+              {
+                keys.push_back(key->v);
+              }
+              delete ptKeys;
+              if (m_pWarden->vaultRetrieveKeys(keys, subkeys, e))
+              {
+                string j;
+                Json *ptResponse = new Json;
+                b = true;
+                ptResponse->i("Data", subkeys);
+                ptResponse->j(j);
+                delete ptResponse;
+                JS_SetPropertyStr(jsctx, jsglobal, "g_js_internal_response", JS_NewStringLen(jsctx, j.c_str(), j.size()));
+              }
+            }
+          }
+          else
+          {
+            e = "Please provide the keys.";
+          }
+          if (pszKeys != NULL)
+          {
+            JS_FreeCString(jsctx, pszKeys);
+          }
+        }
+        else
+        {
+          e = "Please provide the keys.";
+        }
+      }
+      else
+      {
+        e = "Warden has not been initialized.";
+      }
+    }
+    else
+    {
+      // Determine a way to safely call warden at m_strWardenNode.
+    }
+  }
+  else
+  {
+    e = "Warden node has not been identified.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// {{{ js_vaultUpdate()
+JSValue Maestro::js_vaultUpdate(JSContext *jsctx, JSValueConst, int argc, JSValueConst *argv)
+{
+  bool b = false;
+  string e;
+  JSValue jsglobal = JS_GetGlobalObject(jsctx);
+
+  if (!m_strWardenNode.empty())
+  {
+    if (m_strWardenNode == m_strNode)
+    {
+      if (m_pWarden != NULL)
+      {
+        if (argc == 2)
+        {
+          const char *pszKeys = JS_ToCString(jsctx, argv[0]), *pszData = JS_ToCString(jsctx, argv[1]);
+          if (pszKeys != NULL && pszData != NULL)
+          {
+            string p;
+            if (getPlan(jsctx, p, e))
+            {
+              list<string> keys = {"Maestro", p};
+              Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
+              for (auto &key : ptKeys->l)
+              {
+                keys.push_back(key->v);
+              }
+              delete ptKeys;
+              if (m_pWarden->vaultUpdate(keys, ptData, e))
+              {
+                b = true;
+              }
+              delete ptData;
+            }
+          }
+          else
+          {
+            e = "Please provide the keys and data.";
+          }
+          if (pszKeys != NULL)
+          {
+            JS_FreeCString(jsctx, pszKeys);
+          }
+          if (pszData != NULL)
+          {
+            JS_FreeCString(jsctx, pszData);
+          }
+        }
+        else
+        {
+          e = "Please provide the keys and data.";
+        }
+      }
+      else
+      {
+        e = "Warden has not been initialized.";
+      }
+    }
+    else
+    {
+      // Determine a way to safely call warden at m_strWardenNode.
+    }
+  }
+  else
+  {
+    e = "Warden node has not been identified.";
+  }
+  if (!e.empty())
+  {
+    JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
+  }
+  JS_FreeValue(jsctx, jsglobal);
+
+  return JS_NewBool(jsctx, ((b)?1:0));
+}
+// }}}
+// }}}
 // }}}
 // {{{ jsreg()
 void Maestro::jsreg(map<string, JSCFunction *> javascript)
@@ -9259,6 +9659,7 @@ void Maestro::jsreg(const string strFunction, const int nLength, const string st
 // {{{ load()
 void Maestro::load(string strPrefix)
 {
+  ifstream inConf;
   string e;
   Json *ptCred = new Json;
 
@@ -9281,6 +9682,27 @@ void Maestro::load(string strPrefix)
     }
   }
   delete ptCred;
+  inConf.open(m_strPath + "/config.json");
+  if (inConf)
+  {
+    string strLine;
+    stringstream ssJson;
+    Json *ptConf;
+    while (getline(inConf, strLine))
+    {
+      ssJson << strLine;
+    }
+    ptConf = new Json(ssJson.str());
+    m_strWardenNode = ptConf->val({"warden"});
+    delete ptConf;
+  }
+  else
+  {
+    ssChat.str("");
+    ssChat << char(2) << char(3) << "07ifstream::open(" << errno << ") [" << m_strPath << "/config.json] " << strerror(errno) << char(3) << char(2);
+    chat("#maestro", ssChat.str());
+  }
+  inConf.close();
   if (!m_bLoaded)
   {
     bool bLoaded = false;
