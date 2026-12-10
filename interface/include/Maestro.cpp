@@ -11988,10 +11988,13 @@ bool Maestro::vaultRetrieve(const string strPlan, list<string> keys, Json *ptDat
           ptLink->m["Request"] = new Json;
           ptLink->m["Request"]->i("Plan", strPlan);
           ptLink->m["Request"]->i("Keys", keys);
-          ptLink->m["Request"]->i("Data", ptData);
           if (hub("link", ptLink, strError))
           {
             bResult = true;
+            if (ptLink->exist({"Response"}))
+            {
+              ptData->merge(ptLink->m["Response"], true false);
+            }
           }
           delete ptLink;
         }
@@ -12074,6 +12077,10 @@ bool Maestro::vaultRetrieveKeys(const string strPlan, list<string> keys, Json *p
           if (hub("link", ptLink, strError))
           {
             bResult = true;
+            if (ptLink->exist({"Response"}))
+            {
+              ptData->merge(ptLink->m["Response"], true false);
+            }
           }
           delete ptLink;
         }
