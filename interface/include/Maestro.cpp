@@ -11797,46 +11797,53 @@ bool Maestro::vaultAdd(const string strPlan, list<string> keys, Json *ptData, st
 {
   bool bResult = false;
 
-  if (!m_strWardenNode.empty())
+  if (!strPlan.empty())
   {
-    if (m_pWarden != NULL)
+    if (!m_strWardenNode.empty())
     {
-      if (m_strWardenNode == m_strNode)
+      if (m_pWarden != NULL)
       {
-        keys.push_front(strPlan);
-        keys.push_front("Maestro");
-        if (m_pWarden->vaultAdd(keys, ptData, strError))
+        if (m_strWardenNode == m_strNode)
         {
-          bResult = true;
+          keys.push_front(strPlan);
+          keys.push_front("Maestro");
+          if (m_pWarden->vaultAdd(keys, ptData, strError))
+          {
+            bResult = true;
+          }
+        }
+        else
+        {
+          Json *ptLink = new Json;
+          ptLink->i("Interface", "maestro");
+          ptLink->i("Node", m_strWardenNode);
+          ptLink->i("User", m_strUser);
+          ptLink->i("Password", m_strPassword);
+          ptLink->i("Function", "vaultAdd");
+          ptLink->m["Request"] = new Json;
+          ptLink->m["Request"]->i("Plan", strPlan);
+          ptLink->m["Request"]->i("Keys", keys);
+          ptLink->m["Request"]->i("Data", ptData);
+          if (hub("link", ptLink, strError))
+          {
+            bResult = true;
+          }
+          delete ptLink;
         }
       }
       else
       {
-        Json *ptLink = new Json;
-        ptLink->i("Interface", "maestro");
-        ptLink->i("Node", m_strWardenNode);
-        ptLink->i("User", m_strUser);
-        ptLink->i("Password", m_strPassword);
-        ptLink->i("Function", "vaultAdd");
-        ptLink->m["Request"] = new Json;
-        ptLink->m["Request"]->i("Plan", strPlan);
-        ptLink->m["Request"]->i("Keys", keys);
-        ptLink->m["Request"]->i("Data", ptData);
-        if (hub("link", ptLink, strError))
-        {
-          bResult = true;
-        }
-        delete ptLink;
+        strError = "Warden has not been initialized.";
       }
     }
     else
     {
-      strError = "Warden has not been initialized.";
+      strError = "Warden node has not been identified.";
     }
   }
   else
   {
-    strError = "Warden node has not been identified.";
+    strError = "Please provide the Plan.";
   }
 
   return bResult;
@@ -11870,45 +11877,52 @@ bool Maestro::vaultRemove(const string strPlan, list<string> keys, string &strEr
 {
   bool bResult = false;
 
-  if (!m_strWardenNode.empty())
+  if (!strPlan.empty())
   {
-    if (m_pWarden != NULL)
+    if (!m_strWardenNode.empty())
     {
-      if (m_strWardenNode == m_strNode)
+      if (m_pWarden != NULL)
       {
-        keys.push_front(strPlan);
-        keys.push_front("Maestro");
-        if (m_pWarden->vaultRemove(keys, strError))
+        if (m_strWardenNode == m_strNode)
         {
-          bResult = true;
+          keys.push_front(strPlan);
+          keys.push_front("Maestro");
+          if (m_pWarden->vaultRemove(keys, strError))
+          {
+            bResult = true;
+          }
+        }
+        else
+        {
+          Json *ptLink = new Json;
+          ptLink->i("Interface", "maestro");
+          ptLink->i("Node", m_strWardenNode);
+          ptLink->i("User", m_strUser);
+          ptLink->i("Password", m_strPassword);
+          ptLink->i("Function", "vaultRemove");
+          ptLink->m["Request"] = new Json;
+          ptLink->m["Request"]->i("Plan", strPlan);
+          ptLink->m["Request"]->i("Keys", keys);
+          if (hub("link", ptLink, strError))
+          {
+            bResult = true;
+          }
+          delete ptLink;
         }
       }
       else
       {
-        Json *ptLink = new Json;
-        ptLink->i("Interface", "maestro");
-        ptLink->i("Node", m_strWardenNode);
-        ptLink->i("User", m_strUser);
-        ptLink->i("Password", m_strPassword);
-        ptLink->i("Function", "vaultRemove");
-        ptLink->m["Request"] = new Json;
-        ptLink->m["Request"]->i("Plan", strPlan);
-        ptLink->m["Request"]->i("Keys", keys);
-        if (hub("link", ptLink, strError))
-        {
-          bResult = true;
-        }
-        delete ptLink;
+        strError = "Warden has not been initialized.";
       }
     }
     else
     {
-      strError = "Warden has not been initialized.";
+      strError = "Warden node has not been identified.";
     }
   }
   else
   {
-    strError = "Warden node has not been identified.";
+    strError = "Please provide the Plan.";
   }
 
   return bResult;
@@ -11942,46 +11956,53 @@ bool Maestro::vaultRetrieve(const string strPlan, list<string> keys, Json *ptDat
 {
   bool bResult = false;
 
-  if (!m_strWardenNode.empty())
+  if (!strPlan.empty())
   {
-    if (m_pWarden != NULL)
+    if (!m_strWardenNode.empty())
     {
-      if (m_strWardenNode == m_strNode)
+      if (m_pWarden != NULL)
       {
-        keys.push_front(strPlan);
-        keys.push_front("Maestro");
-        if (m_pWarden->vaultRetrieve(keys, ptData, strError))
+        if (m_strWardenNode == m_strNode)
         {
-          bResult = true;
+          keys.push_front(strPlan);
+          keys.push_front("Maestro");
+          if (m_pWarden->vaultRetrieve(keys, ptData, strError))
+          {
+            bResult = true;
+          }
+        }
+        else
+        {
+          Json *ptLink = new Json;
+          ptLink->i("Interface", "maestro");
+          ptLink->i("Node", m_strWardenNode);
+          ptLink->i("User", m_strUser);
+          ptLink->i("Password", m_strPassword);
+          ptLink->i("Function", "vaultRetrieve");
+          ptLink->m["Request"] = new Json;
+          ptLink->m["Request"]->i("Plan", strPlan);
+          ptLink->m["Request"]->i("Keys", keys);
+          ptLink->m["Request"]->i("Data", ptData);
+          if (hub("link", ptLink, strError))
+          {
+            bResult = true;
+          }
+          delete ptLink;
         }
       }
       else
       {
-        Json *ptLink = new Json;
-        ptLink->i("Interface", "maestro");
-        ptLink->i("Node", m_strWardenNode);
-        ptLink->i("User", m_strUser);
-        ptLink->i("Password", m_strPassword);
-        ptLink->i("Function", "vaultRetrieve");
-        ptLink->m["Request"] = new Json;
-        ptLink->m["Request"]->i("Plan", strPlan);
-        ptLink->m["Request"]->i("Keys", keys);
-        ptLink->m["Request"]->i("Data", ptData);
-        if (hub("link", ptLink, strError))
-        {
-          bResult = true;
-        }
-        delete ptLink;
+        strError = "Warden has not been initialized.";
       }
     }
     else
     {
-      strError = "Warden has not been initialized.";
+      strError = "Warden node has not been identified.";
     }
   }
   else
   {
-    strError = "Warden node has not been identified.";
+    strError = "Please provide the Plan.";
   }
 
   return bResult;
@@ -12018,46 +12039,53 @@ bool Maestro::vaultRetrieveKeys(const string strPlan, list<string> keys, Json *p
 {
   bool bResult = false;
 
-  if (!m_strWardenNode.empty())
+  if (!strPlan.empty())
   {
-    if (m_pWarden != NULL)
+    if (!m_strWardenNode.empty())
     {
-      if (m_strWardenNode == m_strNode)
+      if (m_pWarden != NULL)
       {
-        keys.push_front(strPlan);
-        keys.push_front("Maestro");
-        if (m_pWarden->vaultRetrieveKeys(keys, ptData, strError))
+        if (m_strWardenNode == m_strNode)
         {
-          bResult = true;
+          keys.push_front(strPlan);
+          keys.push_front("Maestro");
+          if (m_pWarden->vaultRetrieveKeys(keys, ptData, strError))
+          {
+            bResult = true;
+          }
+        }
+        else
+        {
+          Json *ptLink = new Json;
+          ptLink->i("Interface", "maestro");
+          ptLink->i("Node", m_strWardenNode);
+          ptLink->i("User", m_strUser);
+          ptLink->i("Password", m_strPassword);
+          ptLink->i("Function", "vaultRetrieveKeys");
+          ptLink->m["Request"] = new Json;
+          ptLink->m["Request"]->i("Plan", strPlan);
+          ptLink->m["Request"]->i("Keys", keys);
+          ptLink->m["Request"]->i("Data", ptData);
+          if (hub("link", ptLink, strError))
+          {
+            bResult = true;
+          }
+          delete ptLink;
         }
       }
       else
       {
-        Json *ptLink = new Json;
-        ptLink->i("Interface", "maestro");
-        ptLink->i("Node", m_strWardenNode);
-        ptLink->i("User", m_strUser);
-        ptLink->i("Password", m_strPassword);
-        ptLink->i("Function", "vaultRetrieveKeys");
-        ptLink->m["Request"] = new Json;
-        ptLink->m["Request"]->i("Plan", strPlan);
-        ptLink->m["Request"]->i("Keys", keys);
-        ptLink->m["Request"]->i("Data", ptData);
-        if (hub("link", ptLink, strError))
-        {
-          bResult = true;
-        }
-        delete ptLink;
+        strError = "Warden has not been initialized.";
       }
     }
     else
     {
-      strError = "Warden has not been initialized.";
+      strError = "Warden node has not been identified.";
     }
   }
   else
   {
-    strError = "Warden node has not been identified.";
+    strError = "Please provide the Plan.";
   }
 
   return bResult;
@@ -12094,46 +12122,53 @@ bool Maestro::vaultUpdate(const string strPlan, list<string> keys, Json *ptData,
 {
   bool bResult = false;
 
-  if (!m_strWardenNode.empty())
+  if (!strPlan.empty())
   {
-    if (m_pWarden != NULL)
+    if (!m_strWardenNode.empty())
     {
-      if (m_strWardenNode == m_strNode)
+      if (m_pWarden != NULL)
       {
-        keys.push_front(strPlan);
-        keys.push_front("Maestro");
-        if (m_pWarden->vaultUpdate(keys, ptData, strError))
+        if (m_strWardenNode == m_strNode)
         {
-          bResult = true;
+          keys.push_front(strPlan);
+          keys.push_front("Maestro");
+          if (m_pWarden->vaultUpdate(keys, ptData, strError))
+          {
+            bResult = true;
+          }
+        }
+        else
+        {
+          Json *ptLink = new Json;
+          ptLink->i("Interface", "maestro");
+          ptLink->i("Node", m_strWardenNode);
+          ptLink->i("User", m_strUser);
+          ptLink->i("Password", m_strPassword);
+          ptLink->i("Function", "vaultUpdate");
+          ptLink->m["Request"] = new Json;
+          ptLink->m["Request"]->i("Plan", strPlan);
+          ptLink->m["Request"]->i("Keys", keys);
+          ptLink->m["Request"]->i("Data", ptData);
+          if (hub("link", ptLink, strError))
+          {
+            bResult = true;
+          }
+          delete ptLink;
         }
       }
       else
       {
-        Json *ptLink = new Json;
-        ptLink->i("Interface", "maestro");
-        ptLink->i("Node", m_strWardenNode);
-        ptLink->i("User", m_strUser);
-        ptLink->i("Password", m_strPassword);
-        ptLink->i("Function", "vaultUpdate");
-        ptLink->m["Request"] = new Json;
-        ptLink->m["Request"]->i("Plan", strPlan);
-        ptLink->m["Request"]->i("Keys", keys);
-        ptLink->m["Request"]->i("Data", ptData);
-        if (hub("link", ptLink, strError))
-        {
-          bResult = true;
-        }
-        delete ptLink;
+        strError = "Warden has not been initialized.";
       }
     }
     else
     {
-      strError = "Warden has not been initialized.";
+      strError = "Warden node has not been identified.";
     }
   }
   else
   {
-    strError = "Warden node has not been identified.";
+    strError = "Please provide the Plan.";
   }
 
   return bResult;
