@@ -11993,7 +11993,7 @@ bool Maestro::vaultRetrieve(const string strPlan, list<string> keys, Json *ptDat
             bResult = true;
             if (ptLink->exist({"Response"}))
             {
-              ptData->merge(ptLink->m["Response"], true false);
+              ptData->merge(ptLink->m["Response"], true, false);
             }
           }
           delete ptLink;
@@ -12079,7 +12079,7 @@ bool Maestro::vaultRetrieveKeys(const string strPlan, list<string> keys, Json *p
             bResult = true;
             if (ptLink->exist({"Response"}))
             {
-              ptData->merge(ptLink->m["Response"], true false);
+              ptData->merge(ptLink->m["Response"], true, false);
             }
           }
           delete ptLink;
