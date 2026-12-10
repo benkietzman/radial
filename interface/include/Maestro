@@ -100,6 +100,7 @@ class Maestro : public Interface
   string m_strWardenNode;
   thread *m_pThreadInotify;
   thread *m_pThreadScheduler;
+  Warden *m_pMaestroWarden;
 
   bool accesses(radialUser &d, string &e);
   bool accessRemove(radialUser &d, string &e);

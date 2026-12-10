@@ -198,6 +198,11 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   m_strHandle = "maestro";
   m_strPath = m_strData + (string)"/maestro";
   m_strUser = "radial_maestro";
+  m_pMaestroWarden = NULL;
+  if (!m_strWarden.empty())
+  {
+    m_pMaestroWarden = new Warden("Maestro", m_strWarden, strError);
+  }
   watches[m_strData] = {".cred"};
   m_pThreadInotify = new thread(&Maestro::inotify, this, strPrefix, watches, pCallbackInotify);
   pthread_setname_np(m_pThreadInotify->native_handle(), "inotify");
@@ -283,6 +288,10 @@ Maestro::~Maestro()
     delete i.second;
   }
   m_javascript.clear();
+  if (m_pMaestroWarden != NULL)
+  {
+    delete m_pMaestroWarden;
+  }
 }
 // }}}
 // {{{ access
@@ -11801,14 +11810,14 @@ bool Maestro::vaultAdd(const string strPlan, list<string> keys, Json *ptData, st
   {
     if (!m_strWardenNode.empty())
     {
-      if (m_pWarden != NULL)
+      if (m_pMaestroWarden != NULL)
       {
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
           keys.push_front("vault");
           keys.push_front("maestro");
-          if (m_pWarden->vaultAdd(keys, ptData, strError))
+          if (m_pMaestroWarden->vaultAdd(keys, ptData, strError))
           {
             bResult = true;
           }
@@ -11882,14 +11891,14 @@ bool Maestro::vaultRemove(const string strPlan, list<string> keys, string &strEr
   {
     if (!m_strWardenNode.empty())
     {
-      if (m_pWarden != NULL)
+      if (m_pMaestroWarden != NULL)
       {
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
           keys.push_front("vault");
           keys.push_front("maestro");
-          if (m_pWarden->vaultRemove(keys, strError))
+          if (m_pMaestroWarden->vaultRemove(keys, strError))
           {
             bResult = true;
           }
@@ -11962,14 +11971,14 @@ bool Maestro::vaultRetrieve(const string strPlan, list<string> keys, Json *ptDat
   {
     if (!m_strWardenNode.empty())
     {
-      if (m_pWarden != NULL)
+      if (m_pMaestroWarden != NULL)
       {
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
           keys.push_front("vault");
           keys.push_front("maestro");
-          if (m_pWarden->vaultRetrieve(keys, ptData, strError))
+          if (m_pMaestroWarden->vaultRetrieve(keys, ptData, strError))
           {
             bResult = true;
           }
@@ -12046,14 +12055,14 @@ bool Maestro::vaultRetrieveKeys(const string strPlan, list<string> keys, Json *p
   {
     if (!m_strWardenNode.empty())
     {
-      if (m_pWarden != NULL)
+      if (m_pMaestroWarden != NULL)
       {
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
           keys.push_front("vault");
           keys.push_front("maestro");
-          if (m_pWarden->vaultRetrieveKeys(keys, ptData, strError))
+          if (m_pMaestroWarden->vaultRetrieveKeys(keys, ptData, strError))
           {
             bResult = true;
           }
@@ -12130,14 +12139,14 @@ bool Maestro::vaultUpdate(const string strPlan, list<string> keys, Json *ptData,
   {
     if (!m_strWardenNode.empty())
     {
-      if (m_pWarden != NULL)
+      if (m_pMaestroWarden != NULL)
       {
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
           keys.push_front("vault");
           keys.push_front("maestro");
-          if (m_pWarden->vaultUpdate(keys, ptData, strError))
+          if (m_pMaestroWarden->vaultUpdate(keys, ptData, strError))
           {
             bResult = true;
           }
