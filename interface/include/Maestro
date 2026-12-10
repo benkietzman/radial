@@ -146,6 +146,16 @@ class Maestro : public Interface
   bool serviceUpdate(radialUser &d, string &e);
   void terminalCopy(radialTerminalInfo &tFrom, radialTerminalInfo &tTo);
   list<string> terminalScreen(radialTerminalInfo &tInfo);
+  bool vaultAdd(const string strPlan, list<string> keys, Json *ptData, string &strError);
+  bool vaultAdd(radialUser &d, string &e);
+  bool vaultRemove(const string strPlan, list<string> keys, string &strError);
+  bool vaultRemove(radialUser &d, string &e);
+  bool vaultRetrieve(const string strPlan, list<string> keys, Json *ptData, string &strError);
+  bool vaultRetrieve(radialUser &d, string &e);
+  bool vaultRetrieveKeys(const string strPlan, list<string> keys, Json *ptData, string &strError);
+  bool vaultRetrieveKeys(radialUser &d, string &e);
+  bool vaultUpdate(const string strPlan, list<string> keys, Json *ptData, string &strError);
+  bool vaultUpdate(radialUser &d, string &e);
 
   public:
   Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(string, const string strPacket, const bool), void (*pCallbackInotify)(string, const string, const string));
