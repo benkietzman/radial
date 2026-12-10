@@ -11806,7 +11806,8 @@ bool Maestro::vaultAdd(const string strPlan, list<string> keys, Json *ptData, st
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
-          keys.push_front("Maestro");
+          keys.push_front("vault");
+          keys.push_front("maestro");
           if (m_pWarden->vaultAdd(keys, ptData, strError))
           {
             bResult = true;
@@ -11886,7 +11887,8 @@ bool Maestro::vaultRemove(const string strPlan, list<string> keys, string &strEr
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
-          keys.push_front("Maestro");
+          keys.push_front("vault");
+          keys.push_front("maestro");
           if (m_pWarden->vaultRemove(keys, strError))
           {
             bResult = true;
@@ -11965,7 +11967,8 @@ bool Maestro::vaultRetrieve(const string strPlan, list<string> keys, Json *ptDat
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
-          keys.push_front("Maestro");
+          keys.push_front("vault");
+          keys.push_front("maestro");
           if (m_pWarden->vaultRetrieve(keys, ptData, strError))
           {
             bResult = true;
@@ -12048,7 +12051,8 @@ bool Maestro::vaultRetrieveKeys(const string strPlan, list<string> keys, Json *p
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
-          keys.push_front("Maestro");
+          keys.push_front("vault");
+          keys.push_front("maestro");
           if (m_pWarden->vaultRetrieveKeys(keys, ptData, strError))
           {
             bResult = true;
@@ -12131,7 +12135,8 @@ bool Maestro::vaultUpdate(const string strPlan, list<string> keys, Json *ptData,
         if (m_strWardenNode == m_strNode)
         {
           keys.push_front(strPlan);
-          keys.push_front("Maestro");
+          keys.push_front("vault");
+          keys.push_front("maestro");
           if (m_pWarden->vaultUpdate(keys, ptData, strError))
           {
             bResult = true;
