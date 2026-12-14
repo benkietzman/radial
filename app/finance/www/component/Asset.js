@@ -27,6 +27,7 @@ export default
       chartAccounts: null,
       chartCategories: null,
       chartChange: {},
+      chartClassifications: null,
       chartPrices: {},
       chartScores: null,
       chartSectors: null
@@ -125,6 +126,38 @@ export default
           delete s.chartCategories;
         }
         s.chartCategories = new Chart(ctxCategories, {type: 'doughnut', data: dCategories, options: {plugins: {legend: {display: false}, title: {display: true, text: 'Stock - Categories'} } } });
+        // }}}
+        // {{{ classifications
+        let classifications = {};
+        for (let key in f.Stock)
+        {
+          let strClassification = 'NONE';
+          if (c.isDefined(f.Stock[key]['Classification']) && f.Stock[key]['Classification'] != '' && c.isDefined(a.m_assetStockClassifications[f.Stock[key]['Classification']]))
+          {
+            strClassification = a.m_assetStockClassifications[f.Stock[key]['Classification']];
+          }
+          if (!c.isDefined(classifications[strClassification]))
+          {
+            classifications[strClassification] = 0;
+          }
+          if (c.isDefined(f.Stock[key]['Price']) && f.Stock[key]['Price'] != '' && c.isDefined(f.Stock[key]['Shares']) && f.Stock[key]['Shares'] != '')
+          {
+            classifications[strClassification] += f.Stock[key]['Price'] * f.Stock[key]['Shares'];
+          }
+        }
+        let dClassifications = {labels: [], datasets: [{data: []}]};
+        for (let key in classifications)
+        {
+          dClassifications.labels.push(key);
+          dClassifications.datasets[0].data.push(classifications[key]);
+        };
+        const ctxClassifications = document.getElementById('chartClassifications');
+        if (!c.isNull(s.chartClassifications))
+        {
+          s.chartClassifications.destroy();
+          delete s.chartClassifications;
+        }
+        s.chartClassifications = new Chart(ctxClassifications, {type: 'doughnut', data: dClassifications, options: {plugins: {legend: {display: false}, title: {display: true, text: 'Stock - Classifications'} } } });
         // }}}
         // {{{ change
         for (let key in f.Stock)
@@ -229,6 +262,7 @@ export default
   template: `
     <div class="float-end" style="margin: 10px; max-height: 200px;"><canvas id="chartSectors"></canvas></div>
     <div class="float-end" style="margin: 10px; max-height: 200px;"><canvas id="chartScores"></canvas></div>
+    <div class="float-end" style="margin: 10px; max-height: 200px;"><canvas id="chartClassifications"></canvas></div>
     <div class="float-end" style="margin: 10px; max-height: 200px;"><canvas id="chartCategories"></canvas></div>
     <div class="float-end" style="margin: 10px; max-height: 200px;"><canvas id="chartAccounts"></canvas></div>
     <div class="float-end" style="margin: 10px; max-height: 200px;"><canvas id="chart"></canvas></div>
@@ -281,28 +315,29 @@ export default
               <th c-click="c.tableSort('stock', 0)" class="bg-success-subtle" style="cursor: ns-resize; left: 0; position: sticky;" title="Stock Symbol">Stk</th>
               <th c-click="c.tableSort('stock', 1)" class="bg-success-subtle" style="cursor: ns-resize;" title="Account">Acct</th>
               <th c-click="c.tableSort('stock', 2)" class="bg-success-subtle" style="cursor: ns-resize;" title="Position Category">Cat</th>
+              <th c-click="c.tableSort('stock', 5)" class="bg-success-subtle" style="cursor: ns-resize;" title="Tax Classification">Class</th>
               <th c-click="c.tableSort('stock', 3, true)" class="bg-success-subtle" style="cursor: ns-resize;" title="Score">Scr</th>
               <th c-click="c.tableSort('stock', 4)" class="bg-success-subtle" style="cursor: ns-resize;" title="Sector Classification">Sector</th>
-              <th c-click="c.tableSort('stock', 5)" class="bg-success-subtle" style="cursor: ns-resize; white-space: nowrap;" title="Birth Year">Birth</th>
-              <th c-click="c.tableSort('stock', 6, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="# of Shares of stock">Shares</th>
-              <th c-click="c.tableSort('stock', 7, true)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="1-Year Average Price per Share of stock">x̄ Price</th>
-              <th c-click="c.tableSort('stock', 8, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Price per Share of stock">Price</th>
-              <th c-click="c.tableSort('stock', 9)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="5-Year Price Change">δ Price</th>
-              <th c-click="c.tableSort('stock', 10)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="5-Year Dividend Change">δ Div</th>
-              <th c-click="c.tableSort('stock', 11, true)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="1-Year Average Dividend per Share">x̄ Div</th>
-              <th c-click="c.tableSort('stock', 12, true)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="1-Year Average Dividend Yield">x̄ Yield</th>
-              <th c-click="c.tableSort('stock', 13, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Latest Dividend per Share">Div</th>
-              <th c-click="c.tableSort('stock', 14, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Dividend Yield">Yield</th>
-              <th c-click="c.tableSort('stock', 15, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Adjusted Dividend Yield">AdjYld</th>
-              <th c-click="c.tableSort('stock', 16, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Current Allocation">Alloc</th>
-              <th c-click="c.tableSort('stock', 17, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Current Value">Value</th>
-              <th c-click="c.tableSort('stock', 18, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Target Allocation">TgtA</th>
-              <th c-click="c.tableSort('stock', 19, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Target Value">TgtV</th>
-              <th c-click="c.tableSort('stock', 20, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Gap between Current Value and Target Value">Gap</th>
-              <th c-click="c.tableSort('stock', 21, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Annual Dividend">Div</th>
-              <th c-click="c.tableSort('stock', 22, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Dividend received in Jan, Apr, Jul, and Oct">JAJO</th>
-              <th c-click="c.tableSort('stock', 23, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Dividend received in Feb, May, Aug, and Nov">FMAN</th>
-              <th c-click="c.tableSort('stock', 24, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Dividend received in Mar, Jun, Sep, and Dec">MJSD</th>
+              <th c-click="c.tableSort('stock', 6)" class="bg-success-subtle" style="cursor: ns-resize; white-space: nowrap;" title="Birth Year">Birth</th>
+              <th c-click="c.tableSort('stock', 7, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="# of Shares of stock">Shares</th>
+              <th c-click="c.tableSort('stock', 8, true)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="1-Year Average Price per Share of stock">x̄ Price</th>
+              <th c-click="c.tableSort('stock', 9, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Price per Share of stock">Price</th>
+              <th c-click="c.tableSort('stock', 10)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="5-Year Price Change">δ Price</th>
+              <th c-click="c.tableSort('stock', 11)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="5-Year Dividend Change">δ Div</th>
+              <th c-click="c.tableSort('stock', 12, true)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="1-Year Average Dividend per Share">x̄ Div</th>
+              <th c-click="c.tableSort('stock', 13, true)" class="bg-success-subtle text-end" style="cursor: ns-resize; white-space: nowrap;" title="1-Year Average Dividend Yield">x̄ Yield</th>
+              <th c-click="c.tableSort('stock', 14, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Latest Dividend per Share">Div</th>
+              <th c-click="c.tableSort('stock', 15, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Dividend Yield">Yield</th>
+              <th c-click="c.tableSort('stock', 16, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Adjusted Dividend Yield">AdjYld</th>
+              <th c-click="c.tableSort('stock', 17, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Current Allocation">Alloc</th>
+              <th c-click="c.tableSort('stock', 18, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Current Value">Value</th>
+              <th c-click="c.tableSort('stock', 19, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Target Allocation">TgtA</th>
+              <th c-click="c.tableSort('stock', 20, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Target Value">TgtV</th>
+              <th c-click="c.tableSort('stock', 21, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Gap between Current Value and Target Value">Gap</th>
+              <th c-click="c.tableSort('stock', 22, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Annual Dividend">Div</th>
+              <th c-click="c.tableSort('stock', 23, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Dividend received in Jan, Apr, Jul, and Oct">JAJO</th>
+              <th c-click="c.tableSort('stock', 24, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Dividend received in Feb, May, Aug, and Nov">FMAN</th>
+              <th c-click="c.tableSort('stock', 25, true)" class="bg-success-subtle text-end" style="cursor: ns-resize;" title="Dividend received in Mar, Jun, Sep, and Dec">MJSD</th>
             </tr>
             </thead>
             <tbody>
@@ -311,6 +346,7 @@ export default
               <td class="bg-success-subtle" style="left: 0; position: sticky;">{{@key}}</td>
               <td style="background: inherit;">{{Account}}</td>
               <td style="background: inherit;">{{indexOf ../../../a.m_assetStockCategories Category}}</td>
+              <td style="background: inherit;">{{indexOf ../../../a.m_assetStockClassifications Classification}}</td>
               <td style="background: inherit;">{{indexOf ../../../a.m_assetStockScores Score}}</td>
               <td style="background: inherit;" title="{{indexOf ../../../a.m_assetStockSectors Sector}}">{{truncate (indexOf ../../../a.m_assetStockSectors Sector) 4 true}}</td>
               <td class="text-end {{#ifCond Age "<" 10}}text-danger{{/ifCond}}{{#ifCond Age "<" 5}} fw-bold{{/ifCond}}{{#ifCond Age "<" 2}} fw-bolder{{/ifCond}}{{#ifCond Age  "<" 1}} fst-italic{{/ifCond}}{{#ifCond Age ">=" 20}}text-success{{/ifCond}}{{#ifCond Age ">=" 30}} fw-bold{{/ifCond}}{{#ifCond Age ">=" 40}} fw-bolder{{/ifCond}}{{#ifCond Age ">=" 50}} fst-italic{{/ifCond}}" style="background: inherit;" title="{{dateyear FirstTrade}} ({{Age}})">{{dateyear FirstTrade}}</td>

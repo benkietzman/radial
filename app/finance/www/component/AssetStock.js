@@ -57,34 +57,41 @@ export default
           {
             if (!c.isNull(d.Category) && String(d.Category).length > 0)
             {
-              if (!c.isNull(d.Score) && String(d.Score).length > 0)
+              if (!c.isNull(d.Classification) && String(d.Classification).length > 0)
               {
-                if (!c.isNull(d.Sector) && String(d.Sector).length > 0)
+                if (!c.isNull(d.Score) && String(d.Score).length > 0)
                 {
-                  if (!c.isNull(d.Shares) && String(d.Shares).length > 0)
+                  if (!c.isNull(d.Sector) && String(d.Sector).length > 0)
                   {
-                    if (!c.isNull(d.Receive) && String(d.Receive).length > 0)
+                    if (!c.isNull(d.Shares) && String(d.Shares).length > 0)
                     {
-                      bResult = true;
+                      if (!c.isNull(d.Receive) && String(d.Receive).length > 0)
+                      {
+                        bResult = true;
+                      }
+                      else
+                      {
+                        c.pushErrorMessage('Please provide the Receive.');
+                      }
                     }
                     else
                     {
-                      c.pushErrorMessage('Please provide the Receive.');
+                      c.pushErrorMessage('Please provide the Shares.');
                     }
                   }
                   else
                   {
-                    c.pushErrorMessage('Please provide the Shares.');
+                    c.pushErrorMessage('Please provide the Sector.');
                   }
                 }
                 else
                 {
-                  c.pushErrorMessage('Please provide the Sector.');
+                  c.pushErrorMessage('Please provide the Score.');
                 }
               }
               else
               {
-                c.pushErrorMessage('Please provide the Score.');
+                c.pushErrorMessage('Please provide the Classification.');
               }
             }
             else
@@ -157,6 +164,7 @@ export default
         k: null,
         Account: null,
         Category: null,
+        Classification: null,
         Score: null,
         Sector: null,
         Shares: null,
@@ -170,6 +178,7 @@ export default
         k: null,
         Account: null,
         Category: null,
+        Classification: null,
         Score: null,
         Sector: null,
         Shares: null,
@@ -195,6 +204,7 @@ export default
           <th style="background: inherit;" title="Stock Symbol">Stock</th>
           <th style="background: inherit;" title="Source Account">Account</th>
           <th style="background: inherit;" title="Position Category">Category</th>
+          <th style="background: inherit;" title="Tax Classification">Classification</th>
           <th style="background: inherit;" title="Score">Score</th>
           <th style="background: inherit;" title="Sector Classification">Sector</th>
           <th style="background: inherit;" title="# of Shares of stock">Shares</th>
@@ -208,6 +218,7 @@ export default
           <td style="background: inherit;"><input type="text" class="form-control form-control-sm bg-success-subtle" c-model="d.k"></td>
           <td style="background: inherit;"><input type="text" class="form-control form-control-sm bg-success-subtle" c-model="d.Account"></td>
           <td style="background: inherit;"><select class="form-control form-control-sm bg-success-subtle" c-model="d.Category">{{#each a.m_assetStockCategories}}<option value="{{@key}}">{{.}}</option>{{/each}}</select></td>
+          <td style="background: inherit;"><select class="form-control form-control-sm bg-success-subtle" c-model="d.Classification">{{#each a.m_assetStockClassifications}}<option value="{{@key}}">{{.}}</option>{{/each}}</select></td>
           <td style="background: inherit;"><select class="form-control form-control-sm bg-success-subtle" c-model="d.Score">{{#each a.m_assetStockScores}}<option value="{{@key}}">{{.}}</option>{{/each}}</select></td>
           <td style="background: inherit;"><select class="form-control form-control-sm bg-success-subtle" c-model="d.Sector">{{#each a.m_assetStockSectors}}<option value="{{@key}}">{{.}}</option>{{/each}}</select></td>
           <td style="background: inherit;"><input type="text" class="form-control form-control-sm bg-success-subtle" c-model="d.Shares"></td>
@@ -220,6 +231,7 @@ export default
           <td style="background: inherit;">{{#ifCond @key '!=' ../k}}{{../k}}{{else}}<input type="text" class="form-control form-control-sm bg-success-subtle" c-model="e.k">{{/ifCond}}</td>
           <td style="background: inherit;">{{#ifCond @key '!=' ../k}}{{../Account}}{{else}}<input type="text" class="form-control form-control-sm bg-success-subtle" c-model="e.Account">{{/ifCond}}</td>
           <td style="background: inherit;">{{#ifCond @key '!=' ../k}}{{#indexOf ../../a.m_assetStockCategories ../Category}}{{/indexOf}}{{else}}<select class="form-control form-control-sm bg-success-subtle" c-model="e.Category">{{#each ../../a.m_assetStockCategories}}<option value="{{@key}}">{{.}}</option>{{/each}}</select>{{/ifCond}}</td>
+          <td style="background: inherit;">{{#ifCond @key '!=' ../k}}{{#indexOf ../../a.m_assetStockClassifications ../Classification}}{{/indexOf}}{{else}}<select class="form-control form-control-sm bg-success-subtle" c-model="e.Classification">{{#each ../../a.m_assetStockClassifications}}<option value="{{@key}}">{{.}}</option>{{/each}}</select>{{/ifCond}}</td>
           <td style="background: inherit;">{{#ifCond @key '!=' ../k}}{{#indexOf ../../a.m_assetStockScores ../Score}}{{/indexOf}}{{else}}<select class="form-control form-control-sm bg-success-subtle" c-model="e.Score">{{#each ../../a.m_assetStockScores}}<option value="{{@key}}">{{.}}</option>{{/each}}</select>{{/ifCond}}</td>
           <td style="background: inherit;">{{#ifCond @key '!=' ../k}}{{#indexOf ../../a.m_assetStockSectors ../Sector}}{{/indexOf}}{{else}}<select class="form-control form-control-sm bg-success-subtle" c-model="e.Sector">{{#each ../../a.m_assetStockSectors}}<option value="{{@key}}">{{.}}</option>{{/each}}</select>{{/ifCond}}</td>
           <td style="background: inherit;">{{#ifCond @key '!=' ../k}}{{../Shares}}{{else}}<input type="text" class="form-control form-control-sm bg-success-subtle" c-model="e.Shares">{{/ifCond}}</td>

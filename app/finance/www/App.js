@@ -26,6 +26,11 @@ class App
       'MLP',
       'mREIT'
     ];
+    this.m_assetStockClassifications =
+    [
+      'NonQual',
+      'Qualify'
+    ];
     this.m_assetStockReceives =
     [
       'Monthly',
