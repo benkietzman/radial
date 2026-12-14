@@ -349,7 +349,7 @@ class App
     }
     fAdjust += fChangeScore * fAdjust;
     fAdjust += fChangeDividend * fAdjust;
-    fAdjust -= Math.abs(fChangePrice) / 2;
+    fAdjust += fChangePrice * fAdjust;
     fAdjustYield = fYield * fAdjust;
     if (fAdjustYield < 0)
     {
