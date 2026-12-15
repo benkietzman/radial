@@ -689,20 +689,43 @@ class App
                   {
                     let CYear = Math.floor((date.getTime() - (365 * 24 * 60 * 60 * 1000)) / 1000);
                     let dividends = {};
+                    let divEvents = [];
                     let fDividend = 0;
                     let fDividendLatest = 0;
                     for (let [key, value] of Object.entries(data.chart.result[0].events.dividends))
                     {
+                      let nKey = Number(key);
+                      let fAmount = Number(value.amount);
                       if (!this.c.isDefined(dividends[key]))
                       {
                         dividends[key] = 0;
                       }
-                      dividends[key] += Number(value.amount);
-                      if (key >= CYear)
+                      dividends[key] += fAmount;
+                      if (nKey >= CYear)
                       {
-                        fDividend += Number(value.amount);
+                        fDividend += fAmount;
                       }
-                      fDividendLatest = Number(value.amount);
+                      if (fAmount > 0)
+                      {
+                        divEvents.push({date: nKey, amount: fAmount});
+                      }
+                    }
+                    divEvents.sort((a, b) => a.date - b.date);
+                    if (divEvents.length > 0)
+                    {
+                      fDividendLatest = divEvents[divEvents.length - 1].amount;
+                      let recentEvents = divEvents.slice(-8);
+                      let sortedAmounts = recentEvents.map((d) => d.amount).sort((a, b) => a - b);
+                      let fMedian = sortedAmounts[Math.floor(sortedAmounts.length / 2)];
+                      for (let i = divEvents.length - 1; i >= 0; i--)
+                      {
+                        let fAmt = divEvents[i].amount;
+                        if (fAmt >= (fMedian * 0.65) && fAmt <= (fMedian * 1.50))
+                        {
+                          fDividendLatest = fAmt;
+                          break;
+                        }
+                      }
                     }
                     this.d.Asset.Stock[k].Change = dividends;
                     this.d.Asset.Stock[k].Dividend = fDividend;
