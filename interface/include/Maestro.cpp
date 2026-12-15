@@ -213,10 +213,34 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
 // {{{ ~Maestro()
 Maestro::~Maestro()
 {
+  size_t unThreads = 0;
+
   m_pThreadInotify->join();
   delete m_pThreadInotify;
   m_pThreadScheduler->join();
   delete m_pThreadScheduler;
+  m_mutex.lock();
+  for (auto &p : m_p)
+  {
+    for (auto &r : p.second->r)
+    {
+      for (auto &c : r.second)
+      {
+        (*c.second->pbKill) = true;
+      }
+    }
+  }
+  m_mutex.unlock();
+  do
+  {
+    m_mutexBase.lock();
+    unThreads = m_unThreads;
+    m_mutexBase.unlock();
+    if (unThreads > 0)
+    {
+      msleep(100);
+    }
+  } while (unThreads > 0);
   for (auto &p : m_p)
   {
     if (!p.second->r.empty())
@@ -225,7 +249,6 @@ Maestro::~Maestro()
       {
         for (auto &c : r.second)
         {
-          (*c.second->pbKill) = true;
           for (auto &t : c.second->threads)
           {
             t.second->pThread->join();
@@ -6623,12 +6646,16 @@ JSValue Maestro::js_storageAdd(JSContext *jsctx, JSValueConst, int argc, JSValue
       if (getPlan(jsctx, p, e))
       {
         list<string> keys = {"maestro", p};
-        Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        Json *ptData = new Json(pszData);
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (storageAdd(keys, ptData, e))
         {
           b = true;
@@ -6678,12 +6705,15 @@ JSValue Maestro::js_storageRemove(JSContext *jsctx, JSValueConst, int argc, JSVa
       if (getPlan(jsctx, p, e))
       {
         list<string> keys = {"maestro", p};
-        Json *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (storageRemove(keys, e))
         {
           b = true;
@@ -6728,12 +6758,16 @@ JSValue Maestro::js_storageRetrieve(JSContext *jsctx, JSValueConst, int argc, JS
       if (getPlan(jsctx, p, e))
       {
         list<string> keys = {"maestro", p};
-        Json *ptData = new Json, *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        Json *ptData = new Json;
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (storageRetrieve(keys, ptData, e))
         {
           string j;
@@ -6788,12 +6822,15 @@ JSValue Maestro::js_storageRetrieveKeys(JSContext *jsctx, JSValueConst, int argc
       if (getPlan(jsctx, p, e))
       {
         list<string> keys = {"maestro", p}, subkeys;
-        Json *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (storageRetrieveKeys(keys, subkeys, e))
         {
           string j;
@@ -6844,12 +6881,16 @@ JSValue Maestro::js_storageUpdate(JSContext *jsctx, JSValueConst, int argc, JSVa
       if (getPlan(jsctx, p, e))
       {
         list<string> keys = {"maestro", p};
-        Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        Json *ptData = new Json(pszData);
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (storageUpdate(keys, ptData, e))
         {
           b = true;
@@ -9012,10 +9053,10 @@ JSValue Maestro::js_threadCreate(JSContext *jsctx, JSValueConst na, int argc, JS
         const char *pszRun = JS_ToCString(jsctx, jsrun);
         if (pszRun != NULL)
         {
-          string strRun;
-          if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun), m_strSecret, strRun, e, m_strCipher).empty())
+          string strRun[2] = {pszRun, ""};
+          if (!m_manip.decryptAes(m_manip.decodeBase64(pszRun, strRun[1]), m_strSecret, strRun[1], e, m_strCipher).empty())
           {
-            Json *r = new Json(strRun);
+            Json *r = new Json(strRun[1]);
             if (dep({"f", "p", "t"}, r, e))
             {
               long t = atol(r->m["t"]->v.c_str());
@@ -9036,7 +9077,7 @@ JSValue Maestro::js_threadCreate(JSContext *jsctx, JSValueConst na, int argc, JS
                   }
                 }
                 nID = m_p[p]->r[f][t]->nThread;
-                ptThread->pThread = new thread(&Maestro::flowThread, this, sp, strPlan, strFlow, strRequest, nID, pszRun);
+                ptThread->pThread = new thread(&Maestro::flowThread, this, sp, strPlan, strFlow, strRequest, nID, strRun[0]);
                 m_p[p]->r[f][t]->threads[m_p[p]->r[f][t]->nThread] = ptThread;
               }
               else
@@ -9323,12 +9364,16 @@ JSValue Maestro::js_vaultAdd(JSContext *jsctx, JSValueConst, int argc, JSValueCo
       if (getPlan(jsctx, p, e))
       {
         list<string> keys;
-        Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        Json *ptData = new Json(pszData);
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (vaultAdd(p, keys, ptData, e))
         {
           b = true;
@@ -9378,12 +9423,15 @@ JSValue Maestro::js_vaultRemove(JSContext *jsctx, JSValueConst, int argc, JSValu
       if (getPlan(jsctx, p, e))
       {
         list<string> keys;
-        Json *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (vaultRemove(p, keys, e))
         {
           b = true;
@@ -9428,12 +9476,16 @@ JSValue Maestro::js_vaultRetrieve(JSContext *jsctx, JSValueConst, int argc, JSVa
       if (getPlan(jsctx, p, e))
       {
         list<string> keys;
-        Json *ptData = new Json, *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        Json *ptData = new Json;
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (vaultRetrieve(p, keys, ptData, e))
         {
           string j;
@@ -9488,12 +9540,16 @@ JSValue Maestro::js_vaultRetrieveKeys(JSContext *jsctx, JSValueConst, int argc, 
       if (getPlan(jsctx, p, e))
       {
         list<string> keys;
-        Json *ptData = new Json, *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        Json *ptData = new Json;
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (vaultRetrieveKeys(p, keys, ptData, e))
         {
           string j;
@@ -9548,12 +9604,16 @@ JSValue Maestro::js_vaultUpdate(JSContext *jsctx, JSValueConst, int argc, JSValu
       if (getPlan(jsctx, p, e))
       {
         list<string> keys;
-        Json *ptData = new Json(pszData), *ptKeys = new Json(pszKeys);
-        for (auto &key : ptKeys->l)
+        Json *ptData = new Json(pszData);
+        if (strlen(pszKeys) >= 2 && pszKeys[0] == '[' && pszKeys[strlen(pszKeys)-1] == ']')
         {
-          keys.push_back(key->v);
+          Json *ptKeys = new Json(pszKeys);
+          for (auto &key : ptKeys->l)
+          {
+            keys.push_back(key->v);
+          }
+          delete ptKeys;
         }
-        delete ptKeys;
         if (vaultUpdate(p, keys, ptData, e))
         {
           b = true;
