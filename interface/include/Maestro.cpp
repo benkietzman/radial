@@ -2086,6 +2086,7 @@ void Maestro::flowThread(const string sp, string p, const string f, const string
   string e;
   Json *ptFlow = NULL, *ptRun = NULL;;
 
+  threadIncrement();
   if (!run.empty())
   {
     string strRun;
@@ -2215,6 +2216,7 @@ void Maestro::flowThread(const string sp, string p, const string f, const string
   {
     delete ptRun;
   }
+  threadDecrement();
 }
 // }}}
 // {{{ flowUpdate()
@@ -10531,6 +10533,7 @@ void Maestro::scheduleLaunch(const string p, const string f, const string r, Jso
   long lThreadID = syscall(SYS_gettid);
   string e;
 
+  threadIncrement();
   if (!ptFlow->empty({"Script"}))
   {
     bool *pbKill = NULL;
@@ -10684,6 +10687,7 @@ void Maestro::scheduleLaunch(const string p, const string f, const string r, Jso
     JS_FreeRuntime(jsrun);
   }
   delete ptFlow;
+  threadDecrement();
 }
 // }}}
 // {{{ scheduler()
@@ -11443,6 +11447,7 @@ void Maestro::serviceLaunch(const string p, const string s, const string f, cons
   string e, strOwner;
   stringstream ssChat;
 
+  threadIncrement();
   (*plID) = lThreadID;
   m_mutex.lock();
   if (m_p.find(p) != m_p.end())
@@ -11609,6 +11614,7 @@ void Maestro::serviceLaunch(const string p, const string s, const string f, cons
   ssChat.str("");
   ssChat << char(3) << "00,06 " << strOwner << " | " << s << " " << char(3) << " " << char(2) << char(3) << "04Service stopped." << char(3) << char(2);
   chat("#maestro", ssChat.str());
+  threadDecrement();
 }
 // }}}
 // {{{ serviceRemove()
