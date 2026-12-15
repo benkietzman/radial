@@ -29,7 +29,8 @@ class App
     this.m_assetStockClassifications =
     [
       'NonQual',
-      'Qualify'
+      'Qualify',
+      'PartQual'
     ];
     this.m_assetStockReceives =
     [
