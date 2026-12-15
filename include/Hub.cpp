@@ -1318,9 +1318,8 @@ void Hub::process(string strPrefix)
                     kill(i.second->nPid, SIGTERM);
                     i.second->CShutdown = 0;
                     i.second->CKill = CTime;
-                    i.second->bValgrind = i.second->bValgrindNew;
                   }
-                  else if (i.second->CKill > 0 && (CTime - i.second->CKill) > 10)
+                  else if (i.second->CKill > 0 && (CTime - i.second->CKill) > ((i.second->bValgrind)?100:10))
                   {
                     ssMessage.str("");
                     ssMessage << strPrefix << " [" << i.first << "]:  Sent kill (SIGKILL) signal.";
@@ -1441,6 +1440,7 @@ void Hub::remove(string strPrefix, const string strName, list<int> sockets)
     log(ssMessage.str());
     if (!shutdown() && m_i[strName]->bRespawn)
     {
+      m_i[strName]->bValgrind = m_i[strName]->bValgrindNew;
       add(strPrefix, strName, m_i[strName]->strAccessFunction, m_i[strName]->strCommand, m_i[strName]->ulMemory, true, m_i[strName]->bRestricted, m_i[strName]->bValgrind, sockets);
     }
     else
