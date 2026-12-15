@@ -368,7 +368,6 @@ string Base::pack(radialPacket &p, string &d)
       e->i("Status", "error");
       ssMessage.str("");
       ssMessage << "Payload of " << m_manip.toShortByte(p.p.size(), strValue) << " exceeded " << m_manip.toShortByte(m_unMaxPayload, strValue) << " maximum.";
-      d->i("Error", ssMessage.str());
       ssData << e;
       delete e;
     }
@@ -503,7 +502,6 @@ void Base::unpack(const string d, radialPacket &p)
       e->i("Status", "error");
       ssMessage.str("");
       ssMessage << "Payload of " << m_manip.toShortByte(p.p.size(), strValue) << " exceeded " << m_manip.toShortByte(m_unMaxPayload, strValue) << " maximum.";
-      d->i("Error", ssMessage.str());
       e->j(p.p);
       delete e;
     }

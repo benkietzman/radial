@@ -30,10 +30,6 @@ Hub::Hub(int argc, char **argv, char **env, void (*function)(const int)) : Base(
 // {{{ ~Hub()
 Hub::~Hub()
 {
-  for (auto &i : m_i)
-  {
-    delete (i.second);
-  }
 }
 // }}}
 // {{{ add()
@@ -1182,6 +1178,7 @@ void Hub::process(string strPrefix)
                                 {
                                   strError = "Please provide a valid Function:  list, start, status, stop.";
                                 }
+                                delete ptInterfaces;
                               }
                             }
                             else

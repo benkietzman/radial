@@ -830,7 +830,7 @@ bool Interface::command(const string strCommand, list<string> arguments, Json *p
   ptJson->i("Format", "json");
   if (ptInput != NULL)
   {
-    ptJson->i("Input", new Json(ptInput));
+    ptJson->i("Input", ptInput);
   }
   if (CTimeout > 0)
   {
@@ -2818,6 +2818,7 @@ void Interface::inotify(string strPrefix, map<string, list<string> > watches, vo
     {
       inotify_rm_watch(fdNotify, i.first);
     }
+    close(fdNotify);
   }
   else
   {
