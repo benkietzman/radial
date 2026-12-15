@@ -111,6 +111,7 @@ bool Hub::add(string strPrefix, const string strName, const string strAccessFunc
           m_i[strName]->bRestricted = bRestricted;
           m_i[strName]->bShutdown = false;
           m_i[strName]->bValgrind = bValgrind;
+          m_i[strName]->bValgrindNew = bValgrind;
           m_i[strName]->CKill = 0;
           m_i[strName]->CMonitor[0] = 0;
           m_i[strName]->CMonitor[1] = 0;
@@ -305,7 +306,7 @@ bool Hub::load(string strPrefix, string &strError, list<int> sockets)
                 m_i[i.first]->strAccessFunction = ((!i.second->empty({"AccessFunction"}))?i.second->m["AccessFunction"]->v:"Function");
                 if (m_i[i.first]->strCommand != i.second->m["Command"]->v || m_i[i.first]->bValgrind != ((i.second->val({"Valgrind"}) == "1")?true:false))
                 {
-                  m_i[i.first]->bValgrind = ((i.second->val({"Valgrind"}) == "1")?true:false);
+                  m_i[i.first]->bValgrindNew = ((i.second->val({"Valgrind"}) == "1")?true:false);
                   m_i[i.first]->strCommand = i.second->m["Command"]->v;
                   if (!m_i[i.first]->bShutdown && m_i[i.first]->bRespawn)
                   {
@@ -1309,7 +1310,7 @@ void Hub::process(string strPrefix)
                     log(ssMessage.str());
                     setShutdown(strPrefix, i.first);
                   }
-                  else if (i.second->CShutdown > 0 && (CTime - i.second->CShutdown) > 60)
+                  else if (i.second->CShutdown > 0 && (CTime - i.second->CShutdown) > ((i.second->bValgrind)?200:20))
                   {
                     ssMessage.str("");
                     ssMessage << strPrefix << " [" << i.first << "]:  Sent terminate (SIGTERM) signal.";
@@ -1317,8 +1318,9 @@ void Hub::process(string strPrefix)
                     kill(i.second->nPid, SIGTERM);
                     i.second->CShutdown = 0;
                     i.second->CKill = CTime;
+                    i.second->bValgrind = i.second->bValgrindNew;
                   }
-                  else if (i.second->CKill > 0 && (CTime - i.second->CKill) > 30)
+                  else if (i.second->CKill > 0 && (CTime - i.second->CKill) > 10)
                   {
                     ssMessage.str("");
                     ssMessage << strPrefix << " [" << i.first << "]:  Sent kill (SIGKILL) signal.";

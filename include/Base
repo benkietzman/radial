@@ -74,6 +74,7 @@ struct radialInterface
   bool bRestricted;
   bool bShutdown;
   bool bValgrind;
+  bool bValgrindNew;
   int fdRead;
   int fdWrite;
   pid_t nPid;
