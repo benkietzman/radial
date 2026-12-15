@@ -1309,7 +1309,7 @@ void Hub::process(string strPrefix)
                     log(ssMessage.str());
                     setShutdown(strPrefix, i.first);
                   }
-                  else if (i.second->CShutdown > 0 && (CTime - i.second->CShutdown) > ((i.second->bValgrind)?200:20))
+                  else if (i.second->CShutdown > 0 && (CTime - i.second->CShutdown) > 20)
                   {
                     ssMessage.str("");
                     ssMessage << strPrefix << " [" << i.first << "]:  Sent terminate (SIGTERM) signal.";
@@ -1318,7 +1318,7 @@ void Hub::process(string strPrefix)
                     i.second->CShutdown = 0;
                     i.second->CKill = CTime;
                   }
-                  else if (i.second->CKill > 0 && (CTime - i.second->CKill) > ((i.second->bValgrind)?100:10))
+                  else if (i.second->CKill > 0 && (CTime - i.second->CKill) > 10)
                   {
                     ssMessage.str("");
                     ssMessage << strPrefix << " [" << i.first << "]:  Sent kill (SIGKILL) signal.";
