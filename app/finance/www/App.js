@@ -342,6 +342,7 @@ class App
     let fChangeDividend = Number(this.d.Asset.Stock[Stock].ChangeDividend) / 100;
     let fChangePrice = Number(this.d.Asset.Stock[Stock].ChangePrice) / 100;
     let fChangeScore = (Number(this.d.Asset.Stock[Stock].Score) - 1) / -10;
+    let fChangeTaxable = ((this.d.Asset.Stock[Stock].Taxable == 1)?((this.d.Asset.Stock[Stock].Classification == 0)?-0.2:((this.d.Asset.Stock[Stock].Classification == 2)?-0.1:0)):0);
     let fDividend = (Number(this.d.Asset.Stock[Stock].Dividend) + Number(this.d.Asset.Stock[Stock].DividendLatest)) / 2;
     let fPrice = (Number(this.d.Asset.Stock[Stock].AveragePrice) + Number(this.d.Asset.Stock[Stock].Price)) / 2;
     let fYield = fDividend / fPrice * 100;
@@ -356,6 +357,7 @@ class App
     fAdjust += fChangeScore * fAdjust;
     fAdjust += fChangeDividend * fAdjust;
     fAdjust += fChangePrice * fAdjust;
+    fAdjust += fChangeTaxable * fAdjust;
     fAdjustYield = fYield * fAdjust;
     if (fAdjustYield < 0)
     {
