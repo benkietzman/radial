@@ -375,7 +375,7 @@ export default
             <tfoot style="position: sticky; bottom: 0;">
             <tr>
               <th class="bg-success-subtle" style="left: 0; position: sticky; text-align:left;">Total</th>
-              <th class="bg-success-subtle text-end" colspan="12" style="background: inherit;" title="{{number (divide (multiply (assetStockDividendSum '1-year') 100) (assetStockSum))}}%">{{numberShort (divide (multiply (assetStockDividendSum '1-year') 100) (assetStockSum))}}%</th>
+              <th class="bg-success-subtle text-end" colspan="13" style="background: inherit;" title="{{number (divide (multiply (assetStockDividendSum '1-year') 100) (assetStockSum))}}%">{{numberShort (divide (multiply (assetStockDividendSum '1-year') 100) (assetStockSum))}}%</th>
               <th class="bg-success-subtle text-end" colspan="2" style="background: inherit;" title="{{number (divide (multiply (assetStockDividendSum 'latest') 100) (assetStockSum))}}%">{{numberShort (divide (multiply (assetStockDividendSum 'latest') 100) (assetStockSum))}}%</th>
               <th class="bg-success-subtle text-end" colspan="3" style="background: inherit;" title="{{number (assetStockSum)}}">{{numberShort (assetStockSum)}}</th>
               <th class="bg-success-subtle text-end" colspan="4" style="background: inherit;" title="{{number (assetStockDividendSum @root.a.d.Assumption.DividendSpan)}}">{{numberShort (assetStockDividendSum @root.a.d.Assumption.DividendSpan)}}</th>
