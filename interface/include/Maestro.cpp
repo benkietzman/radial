@@ -3113,6 +3113,7 @@ JSValue Maestro::js_dataClose(JSContext *jsctx, JSValueConst, int argc, JSValueC
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -3379,6 +3380,7 @@ JSValue Maestro::js_dataGetline(JSContext *jsctx, JSValueConst, int argc, JSValu
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -3424,6 +3426,7 @@ JSValue Maestro::js_dataOpen(JSContext *jsctx, JSValueConst na, int argc, JSValu
             {
               path.push_back(i->v);
             }
+            delete ptPath;
             if (haveAccess(jsctx, "data", a, e))
             {
               radialMaestroData *ptData = NULL;
@@ -3455,6 +3458,8 @@ JSValue Maestro::js_dataOpen(JSContext *jsctx, JSValueConst na, int argc, JSValu
                 }
                 else
                 {
+                  dataClose(ctx, ssl);
+                  delete ptData;
                   e = "Failed to find plan, flow, and thread.";
                 }
                 m_mutex.unlock();
@@ -3495,6 +3500,7 @@ JSValue Maestro::js_dataOpen(JSContext *jsctx, JSValueConst na, int argc, JSValu
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewInt32(jsctx, nID);
@@ -3586,6 +3592,7 @@ JSValue Maestro::js_dataRead(JSContext *jsctx, JSValueConst, int argc, JSValueCo
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -3665,7 +3672,7 @@ JSValue Maestro::js_dataWrite(JSContext *jsctx, JSValueConst, int argc, JSValueC
         if (argc == 2)
         {
           const char *pszID = JS_ToCString(jsctx, argv[0]), *pszBuffer = JS_ToCString(jsctx, argv[1]);
-          if (pszID != NULL && pszBuffer)
+          if (pszID != NULL && pszBuffer != NULL)
           {
             int32_t nID;
             stringstream ssID(pszID);
@@ -3715,6 +3722,10 @@ JSValue Maestro::js_dataWrite(JSContext *jsctx, JSValueConst, int argc, JSValueC
           {
             JS_FreeCString(jsctx, pszID);
           }
+          if (pszBuffer != NULL)
+          {
+            JS_FreeCString(jsctx, pszBuffer);
+          }
         }
         else
         {
@@ -3733,6 +3744,7 @@ JSValue Maestro::js_dataWrite(JSContext *jsctx, JSValueConst, int argc, JSValueC
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -4116,6 +4128,7 @@ JSValue Maestro::js_flow(JSContext *jsctx, JSValueConst, int argc, JSValueConst 
                 }
                 JS_FreeCString(jsctx, pszThread);
               }
+              JS_FreeValue(jsctx, jsthread);
               if (pbKill != NULL)
               {
                 JS_SetInterruptHandler(jssubrun, maestroInterrupt, pbKill);
@@ -4175,6 +4188,7 @@ JSValue Maestro::js_flow(JSContext *jsctx, JSValueConst, int argc, JSValueConst 
                   {
                     e = "Encountered a non-string message within the exception from the script.";
                   }
+                  JS_FreeValue(jssubctx, jssubmsg);
                 }
                 else
                 {
@@ -4354,6 +4368,7 @@ JSValue Maestro::js_flowResponse(JSContext *jsctx, JSValueConst, int argc, JSVal
                 }
                 JS_FreeCString(jsctx, pszThread);
               }
+              JS_FreeValue(jsctx, jsthread);
               if (pbKill != NULL)
               {
                 JS_SetInterruptHandler(jssubrun, maestroInterrupt, pbKill);
@@ -4413,6 +4428,7 @@ JSValue Maestro::js_flowResponse(JSContext *jsctx, JSValueConst, int argc, JSVal
                   {
                     e = "Encountered a non-string message within the exception from the script.";
                   }
+                  JS_FreeValue(jssubctx, jssubmsg);
                 }
                 else
                 {
@@ -4632,6 +4648,7 @@ JSValue Maestro::js_getUserFirstName(JSContext *jsctx, JSValueConst na, int argc
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewStringLen(jsctx, strFirstName.c_str(), strFirstName.size());
@@ -4667,6 +4684,7 @@ JSValue Maestro::js_getUserID(JSContext *jsctx, JSValueConst na, int argc, JSVal
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewStringLen(jsctx, strUserID.c_str(), strUserID.size());
@@ -4702,6 +4720,7 @@ JSValue Maestro::js_getUserLastName(JSContext *jsctx, JSValueConst na, int argc,
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewStringLen(jsctx, strLastName.c_str(), strLastName.size());
@@ -4835,6 +4854,7 @@ JSValue Maestro::js_isGlobalAdmin(JSContext *jsctx, JSValueConst na, int argc, J
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -4873,6 +4893,7 @@ JSValue Maestro::js_isLocalAdmin(JSContext *jsctx, JSValueConst na, int argc, JS
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -4911,6 +4932,7 @@ JSValue Maestro::js_isValid(JSContext *jsctx, JSValueConst na, int argc, JSValue
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -5011,6 +5033,7 @@ JSValue Maestro::js_killed(JSContext *jsctx, JSValueConst na, int argc, JSValueC
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -5276,6 +5299,7 @@ JSValue Maestro::js_mutexCreate(JSContext *jsctx, JSValueConst na, int argc, JSV
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewInt32(jsctx, nID);
@@ -5351,6 +5375,7 @@ JSValue Maestro::js_mutexDestroy(JSContext *jsctx, JSValueConst, int argc, JSVal
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -5425,6 +5450,7 @@ JSValue Maestro::js_mutexLock(JSContext *jsctx, JSValueConst, int argc, JSValueC
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -5499,6 +5525,7 @@ JSValue Maestro::js_mutexUnlock(JSContext *jsctx, JSValueConst, int argc, JSValu
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -5779,6 +5806,7 @@ JSValue Maestro::js_semCreate(JSContext *jsctx, JSValueConst na, int argc, JSVal
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewInt32(jsctx, nID);
@@ -5860,6 +5888,7 @@ JSValue Maestro::js_semDestroy(JSContext *jsctx, JSValueConst, int argc, JSValue
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -5934,6 +5963,7 @@ JSValue Maestro::js_semPost(JSContext *jsctx, JSValueConst, int argc, JSValueCon
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -6008,6 +6038,7 @@ JSValue Maestro::js_semWait(JSContext *jsctx, JSValueConst, int argc, JSValueCon
   {
     JS_SetPropertyStr(jsctx, jsglobal, "g_js_error", JS_NewStringLen(jsctx, e.c_str(), e.size()));
   }
+  JS_FreeValue(jsctx, jsrun);
   JS_FreeValue(jsctx, jsglobal);
 
   return JS_NewBool(jsctx, ((b)?1:0));
@@ -6922,6 +6953,7 @@ JSValue Maestro::js_terminalConnect(JSContext *jsctx, JSValueConst na, int argc,
         {
           e = "Failed to retrieve g_js_run.";
         }
+        JS_FreeValue(jsctx, jsrun);
       }
       else
       {
@@ -7027,6 +7059,7 @@ JSValue Maestro::js_terminalCtrl(JSContext *jsctx, JSValueConst, int argc, JSVal
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -7120,6 +7153,7 @@ JSValue Maestro::js_terminalDisconnect(JSContext *jsctx, JSValueConst, int argc,
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -7213,6 +7247,7 @@ JSValue Maestro::js_terminalDown(JSContext *jsctx, JSValueConst, int argc, JSVal
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -7312,6 +7347,7 @@ JSValue Maestro::js_terminalEnter(JSContext *jsctx, JSValueConst, int argc, JSVa
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -7407,6 +7443,7 @@ JSValue Maestro::js_terminalEscape(JSContext *jsctx, JSValueConst, int argc, JSV
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -7508,6 +7545,7 @@ JSValue Maestro::js_terminalFind(JSContext *jsctx, JSValueConst, int argc, JSVal
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -7604,6 +7642,7 @@ JSValue Maestro::js_terminalFunction(JSContext *jsctx, JSValueConst, int argc, J
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -7725,6 +7764,7 @@ JSValue Maestro::js_terminalGet(JSContext *jsctx, JSValueConst, int argc, JSValu
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -7833,6 +7873,7 @@ JSValue Maestro::js_terminalGetSocketTimeout(JSContext *jsctx, JSValueConst, int
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -7924,6 +7965,7 @@ JSValue Maestro::js_terminalHome(JSContext *jsctx, JSValueConst, int argc, JSVal
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8019,6 +8061,7 @@ JSValue Maestro::js_terminalKeypadEnter(JSContext *jsctx, JSValueConst, int argc
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8116,6 +8159,7 @@ JSValue Maestro::js_terminalLeft(JSContext *jsctx, JSValueConst, int argc, JSVal
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8217,6 +8261,7 @@ JSValue Maestro::js_terminalRight(JSContext *jsctx, JSValueConst, int argc, JSVa
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8315,6 +8360,7 @@ JSValue Maestro::js_terminalScreen(JSContext *jsctx, JSValueConst, int argc, JSV
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8408,6 +8454,7 @@ JSValue Maestro::js_terminalSend(JSContext *jsctx, JSValueConst, int argc, JSVal
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8513,6 +8560,7 @@ JSValue Maestro::js_terminalSetSocketTimeout(JSContext *jsctx, JSValueConst, int
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8613,6 +8661,7 @@ JSValue Maestro::js_terminalShiftFunction(JSContext *jsctx, JSValueConst, int ar
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8710,6 +8759,7 @@ JSValue Maestro::js_terminalTab(JSContext *jsctx, JSValueConst, int argc, JSValu
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8811,6 +8861,7 @@ JSValue Maestro::js_terminalUp(JSContext *jsctx, JSValueConst, int argc, JSValue
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -8910,6 +8961,7 @@ JSValue Maestro::js_terminalWait(JSContext *jsctx, JSValueConst, int argc, JSVal
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -9000,6 +9052,7 @@ JSValue Maestro::js_threadCreate(JSContext *jsctx, JSValueConst na, int argc, JS
         {
           e = "Failed to retrieve g_js_run.";
         }
+        JS_FreeValue(jsctx, jsrun);
       }
       else
       {
@@ -9079,6 +9132,7 @@ JSValue Maestro::js_threadDetach(JSContext *jsctx, JSValueConst, int argc, JSVal
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -9173,6 +9227,7 @@ JSValue Maestro::js_threadJoin(JSContext *jsctx, JSValueConst, int argc, JSValue
       {
         e = "Failed to retrieve g_js_run.";
       }
+      JS_FreeValue(jsctx, jsrun);
     }
     else
     {
@@ -10048,6 +10103,7 @@ bool Maestro::planAdd(radialUser &d, string &e)
           delete ptLive;
         }
       }
+      delete ptData;
     }
     else
     {
