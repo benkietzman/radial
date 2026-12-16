@@ -528,10 +528,6 @@ void Request::socket(string strPrefix, int fdSocket, SSL_CTX *ctx)
         // }}}
       }
       // {{{ post work
-      close(fdResponse[0]);
-      fdResponse[0] = -1;
-      close(fdResponse[1]);
-      fdResponse[1] = -1;
       while (bActive)
       {
         mutexResponses.lock();
@@ -542,6 +538,10 @@ void Request::socket(string strPrefix, int fdSocket, SSL_CTX *ctx)
         mutexResponses.unlock();
         msleep(250);
       }
+      close(fdResponse[0]);
+      fdResponse[0] = -1;
+      close(fdResponse[1]);
+      fdResponse[1] = -1;
       // }}}
     }
     else
