@@ -472,6 +472,10 @@ void Websocket::socket(string strPrefix)
     log(ssMessage.str());
     while (!m_conns.empty())
     {
+      while (m_conns.front()->unThreads > 0)
+      {
+        msleep(100);
+      }
       delete m_conns.front();
       m_conns.pop_front();
     }
