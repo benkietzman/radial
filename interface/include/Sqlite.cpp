@@ -16,7 +16,6 @@ namespace radial
 // {{{ Sqlite()
 Sqlite::Sqlite(string strPrefix, int argc, char **argv, void (*pCallback)(string, const string, const bool), int (*pCallbackFetch)(void *, int, char **, char **)) : Interface(strPrefix, "sqlite", argc, argv, pCallback)
 {
-  m_bMasterUpdated = false;
   m_pCallbackFetch = pCallbackFetch;
   m_pThreadInotify = new thread(&Sqlite::inotify, this, strPrefix);
   pthread_setname_np(m_pThreadInotify->native_handle(), "inotify");
@@ -39,7 +38,6 @@ void Sqlite::autoMode(string strPrefix, const string strOldMaster, const string 
     stringstream ssMessage;
     ssMessage << strPrefix << " [" << strNewMaster << "]:  Updated master.";
     log(ssMessage.str());
-    m_bMasterUpdated = true;
   }
   threadDecrement();
 }
@@ -929,11 +927,6 @@ void Sqlite::inotify(string strPrefix)
         {
           CSync = CTime;
           sync(strPrefix);
-        }
-        if (m_bMasterUpdated || shutdown())
-        {
-          bExit = true;
-          m_bMasterUpdated = false;
         }
       }
       inotify_rm_watch(fdNotify, wdNotify);
