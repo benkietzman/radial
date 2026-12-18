@@ -845,7 +845,8 @@ void Sqlite::inotify(string strPrefix)
               {
                 if (m_pUtility->fdRead(fds[0].fd, strNotify, nReturn))
                 {
-                  while (strNotify.size() >= sizeof(inotify_event))
+                  bool bReady = true;
+                  while (bReady && strNotify.size() >= sizeof(inotify_event))
                   {
                     inotify_event event;
                     size_t unEventSize = sizeof(inotify_event);
@@ -855,7 +856,8 @@ void Sqlite::inotify(string strPrefix)
                     {
                       if (event.wd == wdNotify && event.len > 0 && (event.mask & (IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO)))
                       {
-                        string strName = event.name;
+                        const char *pszName = strNotify.data() + sizeof(inotify_event);
+                        string strName(pszName, strnlen(pszName, event.len));;
                         if (strName.size() > 3 && strName.substr((strName.size() - 3), 3) == ".db")
                         {
                           string strDatabase = strName.substr(0, (strName.size() - 3));
@@ -909,14 +911,11 @@ void Sqlite::inotify(string strPrefix)
                           }
                         }
                       }
-                      if (strNotify.size() >= unEventSize)
-                      {
-                        strNotify.erase(0, unEventSize);
-                      }
-                      else
-                      {
-                        strNotify.clear();
-                      }
+                      strNotify.erase(0, unEventSize);
+                    }
+                    else
+                    {
+                      bReady = false;
                     }
                   }
                 }

@@ -2767,7 +2767,8 @@ void Interface::inotify(string strPrefix, map<string, list<string> > watches, vo
           {
             if (m_pUtility->fdRead(fds[0].fd, strNotify, nReturn))
             {
-              while (strNotify.size() >= sizeof(inotify_event))
+              bool bReady = true;
+              while (bReady && strNotify.size() >= sizeof(inotify_event))
               {
                 inotify_event event;
                 size_t unEventSize = sizeof(inotify_event);
@@ -2777,10 +2778,12 @@ void Interface::inotify(string strPrefix, map<string, list<string> > watches, vo
                 {
                   if (subWatches.find(event.wd) != subWatches.end() && event.len > 0 && (event.mask & (IN_CLOSE_WRITE | IN_CREATE | IN_MOVED_TO)))
                   {
+                    const char *pszName = strNotify.data() + sizeof(inotify_event);
+                    string strName(pszName, strnlen(pszName, event.len));;
                     auto watchIter = watches[subWatches[event.wd]].end();
                     for (auto i = watches[subWatches[event.wd]].begin(); watchIter == watches[subWatches[event.wd]].end() && i != watches[subWatches[event.wd]].end(); i++)
                     {
-                      if ((string)event.name == (*i))
+                      if (strName == (*i))
                       {
                         watchIter = i;
                       }
@@ -2790,14 +2793,11 @@ void Interface::inotify(string strPrefix, map<string, list<string> > watches, vo
                       (*pCallback)(strPrefix, subWatches[event.wd], (*watchIter));
                     }
                   }
-                  if (strNotify.size() >= unEventSize)
-                  {
-                    strNotify.erase(0, unEventSize);
-                  }
-                  else
-                  {
-                    strNotify.clear();
-                  }
+                  strNotify.erase(0, unEventSize);
+                }
+                else
+                {
+                  bReady = false;
                 }
               }
             }
