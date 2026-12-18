@@ -2754,7 +2754,6 @@ void Interface::inotify(string strPrefix, map<string, list<string> > watches, vo
     if (bGood)
     {
       bool bExit = false;
-      inotify_event *pEvent;
       int nReturn;
       string strNotify;
       while (!bExit)
@@ -2770,23 +2769,36 @@ void Interface::inotify(string strPrefix, map<string, list<string> > watches, vo
             {
               while (strNotify.size() >= sizeof(inotify_event))
               {
-                pEvent = (inotify_event *)strNotify.c_str();
-                if (subWatches.find(pEvent->wd) != subWatches.end() && pEvent->len > 0 && (pEvent->mask & (IN_CLOSE_WRITE | IN_CREATE | IN_MOVED_TO)))
+                inotify_event event;
+                size_t unEventSize = sizeof(inotify_event);
+                memcpy(&event, strNotify.data(), sizeof(inotify_event));
+                unEventSize += event.len;
+                if (strNotify.size() >= unEventSize)
                 {
-                  auto watchIter = watches[subWatches[pEvent->wd]].end();
-                  for (auto i = watches[subWatches[pEvent->wd]].begin(); watchIter == watches[subWatches[pEvent->wd]].end() && i != watches[subWatches[pEvent->wd]].end(); i++)
+                  if (subWatches.find(event.wd) != subWatches.end() && event.len > 0 && (event.mask & (IN_CLOSE_WRITE | IN_CREATE | IN_MOVED_TO)))
                   {
-                    if ((string)pEvent->name == (*i))
+                    auto watchIter = watches[subWatches[event.wd]].end();
+                    for (auto i = watches[subWatches[event.wd]].begin(); watchIter == watches[subWatches[event.wd]].end() && i != watches[subWatches[event.wd]].end(); i++)
                     {
-                      watchIter = i;
+                      if ((string)event.name == (*i))
+                      {
+                        watchIter = i;
+                      }
+                    }
+                    if (watchIter != watches[subWatches[event.wd]].end())
+                    {
+                      (*pCallback)(strPrefix, subWatches[event.wd], (*watchIter));
                     }
                   }
-                  if (watchIter != watches[subWatches[pEvent->wd]].end())
+                  if (strNotify.size() >= unEventSize)
                   {
-                    (*pCallback)(strPrefix, subWatches[pEvent->wd], (*watchIter));
+                    strNotify.erase(0, unEventSize);
+                  }
+                  else
+                  {
+                    strNotify.clear();
                   }
                 }
-                strNotify.erase(0, sizeof(inotify_event));
               }
             }
             else

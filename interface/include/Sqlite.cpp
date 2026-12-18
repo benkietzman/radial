@@ -156,6 +156,7 @@ void Sqlite::callback(string strPrefix, const string strPacket, const bool bResp
               {
                 ssMessage.str("");
                 ssMessage << "sqlit3_open(" << nReturn << ") " << sqlite3_errmsg(db);
+                strError = ssMessage.str();
               }
               sqlite3_close(db);
             }
@@ -288,10 +289,10 @@ void Sqlite::callback(string strPrefix, const string strPacket, const bool bResp
                 if ((nReturn = sqlite3_open_v2(strFile.c_str(), &db, ((bReadOnly)?SQLITE_OPEN_READONLY:(SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE)), NULL)) == SQLITE_OK)
                 {
                   char *pszError = NULL;
-                  Json *ptRows = new Json;
                   if ((nReturn = sqlite3_exec(db, "PRAGMA foreign_keys = ON", NULL, NULL, &pszError)) == SQLITE_OK)
                   {
-                    if ((nReturn = sqlite3_exec(db, strStatement.c_str(), ((strAction == "select")?m_pCallbackFetch:NULL), ((strAction == "select")?ptRows:NULL), &pszError)) == SQLITE_OK)
+                    Json *ptRows = ((strAction == "select")?new Json:NULL);
+                    if ((nReturn = sqlite3_exec(db, strStatement.c_str(), ((strAction == "select")?m_pCallbackFetch:NULL), ptRows, &pszError)) == SQLITE_OK)
                     {
                       size_t unSize = 16;
                       string strJson;
@@ -302,7 +303,7 @@ void Sqlite::callback(string strPrefix, const string strPacket, const bool bResp
                         ptJson->m.erase("Response");
                       }
                       ptJson->m["Response"] = new Json;
-                      if (strAction == "select")
+                      if (ptRows != NULL)
                       {
                         ssRows << ptRows->l.size();
                       }
@@ -354,21 +355,30 @@ void Sqlite::callback(string strPrefix, const string strPacket, const bool bResp
                         }
                       }
                       unSize += ptJson->j(strJson).size() + 14;
-                      for (auto i = ptRows->l.begin(); unSize < m_unMaxPayload && i != ptRows->l.end(); i++)
+                      if (ptRows != NULL)
                       {
-                        for (auto &j : (*i)->m)
+                        for (auto i = ptRows->l.begin(); unSize < m_unMaxPayload && i != ptRows->l.end(); i++)
                         {
-                          unSize += j.first.size() + j.second->v.size() + 6;
+                          for (auto &j : (*i)->m)
+                          {
+                            unSize += j.first.size() + j.second->v.size() + 6;
+                          }
                         }
                       }
                       if (unSize < m_unMaxPayload)
                       {
                         bResult = true;
-                        ptJson->m["Response"]->m["ResultSet"] = ptRows;
+                        if (ptRows != NULL)
+                        {
+                          ptJson->m["Response"]->m["ResultSet"] = ptRows;
+                        }
                       }
                       else
                       {
-                        delete ptRows;
+                        if (ptRows != NULL)
+                        {
+                          delete ptRows;
+                        }
                         ssMessage.str("");
                         ssMessage << "Payload of " << m_manip.toShortByte(unSize, strValue) << " exceeded " << m_manip.toShortByte(m_unMaxPayload, strValue) << " maximum.  ResultSet has been removed.";
                         strError = ssMessage.str();
@@ -376,6 +386,10 @@ void Sqlite::callback(string strPrefix, const string strPacket, const bool bResp
                     }
                     else
                     {
+                      if (ptRows != NULL)
+                      {
+                        delete ptRows;
+                      }
                       ssMessage.str("");
                       ssMessage << "sqlite3_exec(" << nReturn << ") " << pszError;
                       sqlite3_free(pszError);
@@ -384,7 +398,6 @@ void Sqlite::callback(string strPrefix, const string strPacket, const bool bResp
                   }
                   else
                   {
-                    delete ptRows;
                     ssMessage.str("");
                     ssMessage << "sqlite3_exec(" << nReturn << ") " << pszError;
                     sqlite3_free(pszError);
@@ -395,6 +408,7 @@ void Sqlite::callback(string strPrefix, const string strPacket, const bool bResp
                 {
                   ssMessage.str("");
                   ssMessage << "sqlit3_open(" << nReturn << ") " << sqlite3_errmsg(db);
+                  strError = ssMessage.str();
                 }
                 sqlite3_close(db);
               }
@@ -808,7 +822,6 @@ void Sqlite::inotify(string strPrefix)
         if ((wdNotify = inotify_add_watch(fdNotify, (m_strData + "/sqlite").c_str(), (IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO))) != -1)
         {
           bool bExit = false;
-          inotify_event *pEvent;
           int nReturn;
           string strNotify;
           time_t CSync, CTime;
@@ -834,64 +847,77 @@ void Sqlite::inotify(string strPrefix)
                 {
                   while (strNotify.size() >= sizeof(inotify_event))
                   {
-                    pEvent = (inotify_event *)strNotify.c_str();
-                    if (pEvent->wd == wdNotify && pEvent->len > 0 && (pEvent->mask & (IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO)))
+                    inotify_event event;
+                    size_t unEventSize = sizeof(inotify_event);
+                    memcpy(&event, strNotify.data(), sizeof(inotify_event));
+                    unEventSize += event.len;
+                    if (strNotify.size() >= unEventSize)
                     {
-                      string strName = pEvent->name;
-                      if (strName.size() > 3 && strName.substr((strName.size() - 3), 3) == ".db")
+                      if (event.wd == wdNotify && event.len > 0 && (event.mask & (IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO)))
                       {
-                        string strDatabase = strName.substr(0, (strName.size() - 3));
-                        if (pEvent->mask & (IN_CREATE | IN_MOVED_TO))
+                        string strName = event.name;
+                        if (strName.size() > 3 && strName.substr((strName.size() - 3), 3) == ".db")
                         {
-                          if (isMaster())
+                          string strDatabase = strName.substr(0, (strName.size() - 3));
+                          if (event.mask & (IN_CREATE | IN_MOVED_TO))
                           {
-                            bool bMaster = false;
-                            databaseAdd(strPrefix, strDatabase, m_strNode, bMaster);
-                            if (bMaster)
+                            if (isMaster())
                             {
-                              databaseMaster(strPrefix, strDatabase, m_strNode);
+                              bool bMaster = false;
+                              databaseAdd(strPrefix, strDatabase, m_strNode, bMaster);
+                              if (bMaster)
+                              {
+                                databaseMaster(strPrefix, strDatabase, m_strNode);
+                              }
+                            }
+                            else
+                            {
+                              ptLink = new Json;
+                              ptLink->i("Interface", "sqlite");
+                              ptLink->i("Node", master());
+                              ptLink->i("Function", "add");
+                              ptLink->m["Request"] = new Json;
+                              ptLink->m["Request"]->i("Database", strDatabase);
+                              ptLink->m["Request"]->i("Node", m_strNode);
+                              hub("link", ptLink, strError);
+                              delete ptLink;
                             }
                           }
-                          else
+                          else if (event.mask & (IN_DELETE | IN_MOVED_FROM))
                           {
-                            ptLink = new Json;
-                            ptLink->i("Interface", "sqlite");
-                            ptLink->i("Node", master());
-                            ptLink->i("Function", "add");
-                            ptLink->m["Request"] = new Json;
-                            ptLink->m["Request"]->i("Database", strDatabase);
-                            ptLink->m["Request"]->i("Node", m_strNode);
-                            hub("link", ptLink, strError);
-                            delete ptLink;
-                          }
-                        }
-                        else if (pEvent->mask & (IN_DELETE | IN_MOVED_FROM))
-                        {
-                          if (isMaster())
-                          {
-                            string strMaster;
-                            databaseRemove(strPrefix, strDatabase, m_strNode, strMaster);
-                            if (!strMaster.empty())
+                            if (isMaster())
                             {
-                              databaseMaster(strPrefix, strDatabase, strMaster);
+                              string strMaster;
+                              databaseRemove(strPrefix, strDatabase, m_strNode, strMaster);
+                              if (!strMaster.empty())
+                              {
+                                databaseMaster(strPrefix, strDatabase, strMaster);
+                              }
                             }
-                          }
-                          else
-                          {
-                            ptLink = new Json;
-                            ptLink->i("Interface", "sqlite");
-                            ptLink->i("Node", master());
-                            ptLink->i("Function", "remove");
-                            ptLink->m["Request"] = new Json;
-                            ptLink->m["Request"]->i("Database", strDatabase);
-                            ptLink->m["Request"]->i("Node", m_strNode);
-                            hub("link", ptLink, strError);
-                            delete ptLink;
+                            else
+                            {
+                              ptLink = new Json;
+                              ptLink->i("Interface", "sqlite");
+                              ptLink->i("Node", master());
+                              ptLink->i("Function", "remove");
+                              ptLink->m["Request"] = new Json;
+                              ptLink->m["Request"]->i("Database", strDatabase);
+                              ptLink->m["Request"]->i("Node", m_strNode);
+                              hub("link", ptLink, strError);
+                              delete ptLink;
+                            }
                           }
                         }
                       }
+                      if (strNotify.size() >= unEventSize)
+                      {
+                        strNotify.erase(0, unEventSize);
+                      }
+                      else
+                      {
+                        strNotify.clear();
+                      }
                     }
-                    strNotify.erase(0, sizeof(inotify_event));
                   }
                 }
                 else
