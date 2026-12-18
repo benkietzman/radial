@@ -806,171 +806,151 @@ void Sqlite::databaseRemove(string strPrefix, const string strDatabase, const st
 // {{{ inotify()
 void Sqlite::inotify(string strPrefix)
 {
+  int fdNotify;
   string strError;
   stringstream ssMessage;
 
   threadIncrement();
   strPrefix += "->Sqlite::inotify()";
-  while (!shutdown())
+  load(strPrefix);
+  sync(strPrefix);
+  if ((fdNotify = inotify_init1(IN_NONBLOCK)) != -1)
   {
-    if (isMasterSettled())
+    int wdNotify;
+    if ((wdNotify = inotify_add_watch(fdNotify, (m_strData + "/sqlite").c_str(), (IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO))) != -1)
     {
-      int fdNotify;
-      if ((fdNotify = inotify_init1(IN_NONBLOCK)) != -1)
+      bool bExit = false;
+      int nReturn;
+      string strNotify;
+      time_t CSync, CTime;
+      Json *ptLink;
+      time(&CTime);
+      CSync = CTime;
+      while (!bExit)
       {
-        int wdNotify;
-        if ((wdNotify = inotify_add_watch(fdNotify, (m_strData + "/sqlite").c_str(), (IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO))) != -1)
+        pollfd fds[1];
+        fds[0].fd = fdNotify;
+        fds[0].events = POLLIN;
+        if ((nReturn = poll(fds, 1, 2000)) > 0)
         {
-          bool bExit = false;
-          int nReturn;
-          string strNotify;
-          time_t CSync, CTime;
-          Json *ptLink;
-          if (isMaster())
+          if (fds[0].revents & POLLIN)
           {
-            chat("#sqlite", "Switched to master mode.");
-          }
-          sync(strPrefix);
-          load(strPrefix);
-          time(&CTime);
-          CSync = CTime;
-          while (!bExit)
-          {
-            pollfd fds[1];
-            fds[0].fd = fdNotify;
-            fds[0].events = POLLIN;
-            if ((nReturn = poll(fds, 1, 2000)) > 0)
+            if (m_pUtility->fdRead(fds[0].fd, strNotify, nReturn))
             {
-              if (fds[0].revents & POLLIN)
+              bool bReady = true;
+              while (bReady && strNotify.size() >= sizeof(inotify_event))
               {
-                if (m_pUtility->fdRead(fds[0].fd, strNotify, nReturn))
+                inotify_event event;
+                size_t unEventSize = sizeof(inotify_event);
+                memcpy(&event, strNotify.data(), sizeof(inotify_event));
+                unEventSize += event.len;
+                if (strNotify.size() >= unEventSize)
                 {
-                  bool bReady = true;
-                  while (bReady && strNotify.size() >= sizeof(inotify_event))
+                  if (event.wd == wdNotify && event.len > 0 && (event.mask & (IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO)))
                   {
-                    inotify_event event;
-                    size_t unEventSize = sizeof(inotify_event);
-                    memcpy(&event, strNotify.data(), sizeof(inotify_event));
-                    unEventSize += event.len;
-                    if (strNotify.size() >= unEventSize)
+                    const char *pszName = strNotify.data() + sizeof(inotify_event);
+                    string strName(pszName, strnlen(pszName, event.len));;
+                    if (strName.size() > 3 && strName.substr((strName.size() - 3), 3) == ".db")
                     {
-                      if (event.wd == wdNotify && event.len > 0 && (event.mask & (IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO)))
+                      string strDatabase = strName.substr(0, (strName.size() - 3));
+                      if (event.mask & (IN_CREATE | IN_MOVED_TO))
                       {
-                        const char *pszName = strNotify.data() + sizeof(inotify_event);
-                        string strName(pszName, strnlen(pszName, event.len));;
-                        if (strName.size() > 3 && strName.substr((strName.size() - 3), 3) == ".db")
+                        bool bMaster = false;
+                        databaseAdd(strPrefix, strDatabase, m_strNode, bMaster);
+                        if (bMaster)
                         {
-                          string strDatabase = strName.substr(0, (strName.size() - 3));
-                          if (event.mask & (IN_CREATE | IN_MOVED_TO))
-                          {
-                            if (isMaster())
-                            {
-                              bool bMaster = false;
-                              databaseAdd(strPrefix, strDatabase, m_strNode, bMaster);
-                              if (bMaster)
-                              {
-                                databaseMaster(strPrefix, strDatabase, m_strNode);
-                              }
-                            }
-                            else
-                            {
-                              ptLink = new Json;
-                              ptLink->i("Interface", "sqlite");
-                              ptLink->i("Node", master());
-                              ptLink->i("Function", "add");
-                              ptLink->m["Request"] = new Json;
-                              ptLink->m["Request"]->i("Database", strDatabase);
-                              ptLink->m["Request"]->i("Node", m_strNode);
-                              hub("link", ptLink, strError);
-                              delete ptLink;
-                            }
-                          }
-                          else if (event.mask & (IN_DELETE | IN_MOVED_FROM))
-                          {
-                            if (isMaster())
-                            {
-                              string strMaster;
-                              databaseRemove(strPrefix, strDatabase, m_strNode, strMaster);
-                              if (!strMaster.empty())
-                              {
-                                databaseMaster(strPrefix, strDatabase, strMaster);
-                              }
-                            }
-                            else
-                            {
-                              ptLink = new Json;
-                              ptLink->i("Interface", "sqlite");
-                              ptLink->i("Node", master());
-                              ptLink->i("Function", "remove");
-                              ptLink->m["Request"] = new Json;
-                              ptLink->m["Request"]->i("Database", strDatabase);
-                              ptLink->m["Request"]->i("Node", m_strNode);
-                              hub("link", ptLink, strError);
-                              delete ptLink;
-                            }
-                          }
+                          databaseMaster(strPrefix, strDatabase, m_strNode);
+                        }
+                        if (isMasterSettled() && !isMaster())
+                        {
+                          ptLink = new Json;
+                          ptLink->i("Interface", "sqlite");
+                          ptLink->i("Node", master());
+                          ptLink->i("Function", "add");
+                          ptLink->m["Request"] = new Json;
+                          ptLink->m["Request"]->i("Database", strDatabase);
+                          ptLink->m["Request"]->i("Node", m_strNode);
+                          hub("link", ptLink, strError);
+                          delete ptLink;
                         }
                       }
-                      strNotify.erase(0, unEventSize);
-                    }
-                    else
-                    {
-                      bReady = false;
+                      else if (event.mask & (IN_DELETE | IN_MOVED_FROM))
+                      {
+                        string strMaster;
+                        databaseRemove(strPrefix, strDatabase, m_strNode, strMaster);
+                        if (!strMaster.empty())
+                        {
+                          databaseMaster(strPrefix, strDatabase, strMaster);
+                        }
+                        if (isMasterSettled() && !isMaster())
+                        {
+                          ptLink = new Json;
+                          ptLink->i("Interface", "sqlite");
+                          ptLink->i("Node", master());
+                          ptLink->i("Function", "remove");
+                          ptLink->m["Request"] = new Json;
+                          ptLink->m["Request"]->i("Database", strDatabase);
+                          ptLink->m["Request"]->i("Node", m_strNode);
+                          hub("link", ptLink, strError);
+                          delete ptLink;
+                        }
+                      }
                     }
                   }
+                  strNotify.erase(0, unEventSize);
                 }
                 else
                 {
-                  bExit = true;
-                  if (nReturn < 0)
-                  {
-                    ssMessage.str("");
-                    ssMessage << strPrefix << "->Utility::fdRead(" << errno << ") error [" << m_strData << "/sqlite]:  " << strerror(errno);
-                    log(ssMessage.str());
-                  }
+                  bReady = false;
                 }
               }
             }
-            else if (nReturn < 0 && errno != EINTR)
+            else
             {
               bExit = true;
-              ssMessage.str("");
-              ssMessage << strPrefix << "->poll(" << errno << ") error:  " << strerror(errno);
-              log(ssMessage.str());
-            }
-            time(&CTime);
-            if ((CTime - CSync) > 60)
-            {
-              CSync = CTime;
-              sync(strPrefix);
-            }
-            if (m_bMasterUpdated || shutdown())
-            {
-              bExit = true;
-              m_bMasterUpdated = false;
+              if (nReturn < 0)
+              {
+                ssMessage.str("");
+                ssMessage << strPrefix << "->Utility::fdRead(" << errno << ") error [" << m_strData << "/sqlite]:  " << strerror(errno);
+                log(ssMessage.str());
+              }
             }
           }
-          inotify_rm_watch(fdNotify, wdNotify);
         }
-        else
+        else if (nReturn < 0 && errno != EINTR)
         {
+          bExit = true;
           ssMessage.str("");
-          ssMessage << strPrefix << "->inotify_add_watch(" << errno << ") error [" << m_strData << "/sqlite]:  " << strerror(errno);
+          ssMessage << strPrefix << "->poll(" << errno << ") error:  " << strerror(errno);
           log(ssMessage.str());
         }
-        close(fdNotify);
+        time(&CTime);
+        if ((CTime - CSync) > 60)
+        {
+          CSync = CTime;
+          sync(strPrefix);
+        }
+        if (m_bMasterUpdated || shutdown())
+        {
+          bExit = true;
+          m_bMasterUpdated = false;
+        }
       }
-      else
-      {
-        ssMessage.str("");
-        ssMessage << strPrefix << "->inotify_init1(" << errno << ") error:  " << strerror(errno);
-        log(ssMessage.str());
-      }
+      inotify_rm_watch(fdNotify, wdNotify);
     }
     else
     {
-      msleep(2000);
+      ssMessage.str("");
+      ssMessage << strPrefix << "->inotify_add_watch(" << errno << ") error [" << m_strData << "/sqlite]:  " << strerror(errno);
+      log(ssMessage.str());
     }
+    close(fdNotify);
+  }
+  else
+  {
+    ssMessage.str("");
+    ssMessage << strPrefix << "->inotify_init1(" << errno << ") error:  " << strerror(errno);
+    log(ssMessage.str());
   }
   setShutdown();
   threadDecrement();
@@ -999,16 +979,13 @@ void Sqlite::load(string strPrefix)
       m_mutex.unlock();
       if (bAdd)
       {
-        if (isMaster())
+        bool bMaster = false;
+        databaseAdd(strPrefix, strDatabase, m_strNode, bMaster);
+        if (bMaster)
         {
-          bool bMaster = false;
-          databaseAdd(strPrefix, strDatabase, m_strNode, bMaster);
-          if (bMaster)
-          {
-            databaseMaster(strPrefix, strDatabase, m_strNode);
-          }
+          databaseMaster(strPrefix, strDatabase, m_strNode);
         }
-        else
+        if (isMasterSettled() && !isMaster())
         {
           Json *ptLink = new Json;
           ptLink->i("Interface", "sqlite");
@@ -1033,24 +1010,51 @@ void Sqlite::sync(string strPrefix)
   stringstream ssMessage;
 
   strPrefix += "->Sqlite::sync()";
-  if (isMaster())
+  if (isMasterSettled())
   {
-    list<string> nodes;
-    m_mutexShare.lock();
-    for (auto &link : m_l)
+    if (isMaster())
     {
-      if (link->interfaces.find("sqlite") != link->interfaces.end())
+      list<string> nodes;
+      m_mutexShare.lock();
+      for (auto &link : m_l)
       {
-        nodes.push_back(link->strNode);
+        if (link->interfaces.find("sqlite") != link->interfaces.end())
+        {
+          nodes.push_back(link->strNode);
+        }
+      }
+      m_mutexShare.unlock();
+      while (!nodes.empty())
+      {
+        map<string, map<string, bool> > databases;
+        Json *ptJson = new Json;
+        ptJson->i("Interface", "sqlite");
+        ptJson->i("Node", nodes.front());
+        ptJson->i("Function", "databases");
+        if (hub("link", ptJson, strError) && ptJson->exist({"Response"}))
+        {
+          for (auto &i : ptJson->m["Response"]->m)
+          {
+            for (auto &j : i.second->m)
+            {
+              bool bMaster = false;
+              databaseAdd(strPrefix, i.first, j.first, bMaster);
+              if (bMaster)
+              {
+                databaseMaster(strPrefix, i.first, j.first);
+              }
+            }
+          }
+        }
+        delete ptJson;
+        nodes.pop_front();
       }
     }
-    m_mutexShare.unlock();
-    while (!nodes.empty())
+    else
     {
-      map<string, map<string, bool> > databases;
       Json *ptJson = new Json;
       ptJson->i("Interface", "sqlite");
-      ptJson->i("Node", nodes.front());
+      ptJson->i("Node", master());
       ptJson->i("Function", "databases");
       if (hub("link", ptJson, strError) && ptJson->exist({"Response"}))
       {
@@ -1060,7 +1064,7 @@ void Sqlite::sync(string strPrefix)
           {
             bool bMaster = false;
             databaseAdd(strPrefix, i.first, j.first, bMaster);
-            if (bMaster)
+            if (j.second->v == "master")
             {
               databaseMaster(strPrefix, i.first, j.first);
             }
@@ -1068,31 +1072,7 @@ void Sqlite::sync(string strPrefix)
         }
       }
       delete ptJson;
-      nodes.pop_front();
     }
-  }
-  else
-  {
-    Json *ptJson = new Json;
-    ptJson->i("Interface", "sqlite");
-    ptJson->i("Node", master());
-    ptJson->i("Function", "databases");
-    if (hub("link", ptJson, strError) && ptJson->exist({"Response"}))
-    {
-      for (auto &i : ptJson->m["Response"]->m)
-      {
-        for (auto &j : i.second->m)
-        {
-          bool bMaster = false;
-          databaseAdd(strPrefix, i.first, j.first, bMaster);
-          if (j.second->v == "master")
-          {
-            databaseMaster(strPrefix, i.first, j.first);
-          }
-        }
-      }
-    }
-    delete ptJson;
   }
 }
 // }}}
