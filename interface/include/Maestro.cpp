@@ -36,6 +36,7 @@ Maestro::Maestro(string strPrefix, int argc, char **argv, void (*pCallback)(stri
   m_bLoaded = false;
   m_bLoadSchedules = false;
   m_bLoadServices = false;
+  m_pCallbackAddon = NULL;
   // {{{ accesses
   m_a["application"] = {"emulator"};
   m_a["command"] = {"all"};
@@ -1443,19 +1444,27 @@ void Maestro::callback(string strPrefix, const string strPacket, const bool bRes
   ptJson = new Json(p.p);
   if (dep({"Function"}, ptJson, strError))
   {
+    bool bInvalid = true;
     string strFunction = ptJson->m["Function"]->v;
     radialUser d;
     userInit(ptJson, d);
-    if (m_functions.find(strFunction) != m_functions.end())
+    if (m_pCallbackAddon != NULL && m_pCallbackAddon(d, strError, bInvalid))
     {
-      if ((this->*m_functions[strFunction])(d, strError))
-      {
-        bResult = true;
-      }
+      bResult = true;
     }
-    else
+    else if (bInvalid)
     {
-      strError = "Please provide a valid Function.";
+      if (m_functions.find(strFunction) != m_functions.end())
+      {
+        if ((this->*m_functions[strFunction])(d, strError))
+        {
+          bResult = true;
+        }
+      }
+      else
+      {
+        strError = "Please provide a valid Function.";
+      }
     }
     if (bResult)
     {
@@ -11895,6 +11904,12 @@ bool Maestro::serviceUpdate(radialUser &d, string &e)
   return b;
 }
 // }}}
+// }}}
+// {{{ setCallbackAddon()
+void Maestro::setCallbackAddon(bool (*pCallback)(radialUser &, string &, bool &))
+{
+  m_pCallbackAddon = pCallback;
+}
 // }}}
 // {{{ terminal
 // {{{ terminalCopy()

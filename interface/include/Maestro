@@ -83,6 +83,7 @@ class Maestro : public Interface
   bool m_bLoaded;
   bool m_bLoadSchedules;
   bool m_bLoadServices;
+  bool (*m_pCallbackAddon)(radialUser &, string &, bool &);
   JSContext *m_jsctx;
   JSRuntime *m_jsrun;
   map<string, bool (Maestro::*)(radialUser &, string &)> m_functions;
@@ -270,6 +271,7 @@ class Maestro : public Interface
   JSValue js_vaultUpdate(JSContext *jsctx, JSValueConst obj, int argc, JSValueConst *argv);
   void jsreg(map<string, JSCFunction *> javascript);
   void jsreg(const string strFunction, const int nLength, const string strPrototype, const string strDescription = "");
+  void setCallbackAddon(bool (*pCallback)(radialUser &, string &, bool &));
 };
 // }}}
 }
