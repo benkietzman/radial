@@ -1720,7 +1720,6 @@ bool Maestro::flowExec(radialUser &d, string &e)
           JSRuntime *jsrun = JS_NewRuntime();
           JSContext *jsctx = JS_NewContext(jsrun);
           JSValue jsglobal = JS_GetGlobalObject(jsctx);
-          Json *ptLive = new Json;
           for (auto &a : m_javascript)
           {
             if (a.second->function != NULL)
@@ -1785,10 +1784,6 @@ bool Maestro::flowExec(radialUser &d, string &e)
             }
           }
           m_mutex.unlock();
-          ptLive->i("Action", "flowExec");
-          ptLive->i("Plan", p);
-          ptLive->i("Flow", f);
-          live("Maestro", "", ptLive);
           if (pbKill != NULL)
           {
             JS_SetInterruptHandler(jsrun, maestroInterrupt, pbKill);
@@ -1871,8 +1866,6 @@ bool Maestro::flowExec(radialUser &d, string &e)
             m_mutex.unlock();
             delete pbKill;
           }
-          live("Maestro", "", ptLive);
-          delete ptLive;
           if (JS_IsException(jsres))
           {
             JSValue jsexc = JS_GetException(jsctx);
