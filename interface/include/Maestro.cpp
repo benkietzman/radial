@@ -10839,7 +10839,7 @@ void Maestro::scheduler(string strPrefix)
       }
       // }}}
       // {{{ services
-      if ((CNow - CService) > 60)
+      if ((CNow - CService) > 10)
       {
         CService = CNow;
         for (auto &p : services)
