@@ -10250,6 +10250,7 @@ bool Maestro::planRemove(radialUser &d, string &e)
         delete m_p[p];
         m_p.erase(p);
         removals.push_back({{"dataDirectoryRemove", {p} }});
+        vaultRemove(p, {}, e);
       }
       else
       {
