@@ -17,10 +17,10 @@ export default
     {
       a: a,
       c: c,
-      initialized: false,
+      bInit: false,
+      bMain: false,
       histories: {},
       history: [],
-      listenersBound: false,
       message: null,
       user: new Observable,
       users: {}
@@ -197,9 +197,9 @@ export default
     // [[[ init()
     s.init = async () =>
     {
-      if (!s.initialized)
+      if (!s.bInit)
       {
-        s.initialized = true;
+        s.bInit = true;
         c.attachEvent('commonWsMessage_'+c.application, (data) =>
         {
           if (c.isDefined(data.detail) && c.isDefined(data.detail.Action) && c.isDefined(data.detail.User))
@@ -456,9 +456,9 @@ export default
     {
       s.init();
     }
-    if (!s.listenersBound)
+    if (!s.bMain)
     {
-      s.listenersBound = true;
+      s.bMain = true;
       c.attachEvent('appReady', (data) =>
       {
         s.init();
