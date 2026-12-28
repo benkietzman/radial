@@ -1383,7 +1383,7 @@ export default
           <pre class="mt-2 text-danger" c-model="error" style="white-space: pre-wrap;"></pre>
           <pre class="mt-2" c-model="response" style="white-space: pre-wrap;"></pre>
           {{else}}
-          <b>Description<b>
+          <b>Description</b>
           <pre class="bg bg-success-subtle border border-success mt-2 p-2 rounded" style="white-space: pre-wrap;">{{{f.Description}}}</pre>
           <b>Script</b>
           <pre class="bg bg-secondary-subtle border border-secondary fw-bold text-warning mt-2 p-2 rounded" style="white-space: pre-wrap;">You are not authorized to view the script.</pre>
