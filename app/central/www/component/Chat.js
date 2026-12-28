@@ -17,46 +17,54 @@ export default
     {
       a: a,
       c: c,
+      initialized: false,
       histories: {},
       history: [],
+      listenersBound: false,
       message: null,
       user: new Observable,
       users: {}
     });
     // ]]]
     // [[[ chat()
-    s.chat = () =>
+    s.chat = async () =>
     {
-      if (c.isValid() && s.user.v)
+      if (c.isValid() && s.user.v && s.message.v && s.message.v.trim() !== '')
       {
-        let message = {Action: 'chat', Message: s.message.v, User: c.getUserID(), FirstName: c.getUserFirstName(), LastName: c.getUserLastName()};
+        let strMessage = s.message.v;
+        let message = {Action: 'chat', Message: strMessage, User: c.getUserID(), FirstName: c.getUserFirstName(), LastName: c.getUserLastName()};
         if (!s.histories[s.user.v])
-        { 
+        {
           s.histories[s.user.v] = [];
-        } 
-        s.histories[s.user.v].push(message);
+        }
+        s.histories[s.user.v].push({...message, Message: s.convert(strMessage)});
         while (s.histories[s.user.v].length > 50)
         {
           s.histories[s.user.v].shift();
-        } 
+        }
         s.history = s.histories[s.user.v];
-        let request = {Interface: 'live', 'Function': 'message', Request: {User: s.user.v, Message: message}};
-        s.message.v = null;
-        c.wsRequest(c.m_strAuthProtocol, request).then((response) => {});
+        s.message.v = '';
+        await c.wsRequest(c.m_strAuthProtocol, {Interface: 'live', 'Function': 'message', Request: {User: s.user.v, Message: message}});
         s.u();
-        document.getElementById('radial_history').scrollTop = document.getElementById('radial_history').scrollHeight;
-        document.getElementById('radial_message').focus();
-      }       
-    };        
-    // ]]]  
+        let elHistory = document.getElementById('radial_history');
+        if (elHistory)
+        {
+          elHistory.scrollTop = elHistory.scrollHeight;
+        }
+        document.getElementById('radial_message')?.focus();
+      }
+    };
+    // ]]]
     // [[[ convert()
     s.convert = (m) =>
-    {     
+    {
       let b = false;
+      let colorOpen = false;
       let h = '';
       let i = false;
       let u = false;
-              
+      let colors = {'00': 'white', '01': 'black', '02': 'blue', '03': 'green', '04': 'red', '05': 'brown', '06': 'magenta', '07': 'orange', '08': 'yellow', '09': 'light-green', '10': 'cyan', '11': 'light-cyan', '12': 'light-blue', '13': 'pink', '14': 'grey', '15': 'light-grey'};
+
       for (let n = 0; n < m.length; n++)
       {
         switch (m[n])
@@ -77,60 +85,28 @@ export default
           }
           case '\u0003':
           {
-            if ((n + 2) < m.length && s.isNumeric(m.substr((n + 1), 2)))
+            const fgCode = m.substr((n + 1), 2);
+            if ((n + 2) < m.length && colors[fgCode])
             {
-              h += '<span style="color:';
-              switch (m.substr((n + 1), 2))
+              if (colorOpen)
               {
-                case '00': h += 'white'; break;
-                case '01': h += 'black'; break;
-                case '02': h += 'blue'; break;
-                case '03': h += 'green'; break;
-                case '04': h += 'red'; break;
-                case '05': h += 'brown'; break;
-                case '06': h += 'magenta'; break;
-                case '07': h += 'orange'; break;
-                case '08': h += 'yellow'; break;
-                case '09': h += 'light-green'; break;
-                case '10': h += 'cyan'; break;
-                case '11': h += 'light-cyan'; break;
-                case '12': h += 'light-blue'; break;
-                case '13': h += 'pink'; break;
-                case '14': h += 'grey'; break;
-                case '15': h += 'light-grey'; break;
+                h += '</span>';
               }
-              h += ';';
-              if ((n + 5) < m.length && m[n + 3] == ',' && s.isNumeric(m.substr((n + 4), 2)))
+              h += '<span style="color:' + colors[fgCode] + ';';
+              const bgCode = m.substr((n + 4), 2);
+              if ((n + 5) < m.length && m[n + 3] == ',' && colors[bgCode])
               {
-                h += ' background:';
-                switch (m.substr((n + 4), 2))
-                {
-                  case '00': h += 'white'; break;
-                  case '01': h += 'black'; break;
-                  case '02': h += 'blue'; break;
-                  case '03': h += 'green'; break;
-                  case '04': h += 'red'; break;
-                  case '05': h += 'brown'; break;
-                  case '06': h += 'magenta'; break;
-                  case '07': h += 'orange'; break;
-                  case '08': h += 'yellow'; break;
-                  case '09': h += 'light-green'; break;
-                  case '10': h += 'cyan'; break;
-                  case '11': h += 'light-cyan'; break;
-                  case '12': h += 'light-blue'; break;
-                  case '13': h += 'pink'; break;
-                  case '14': h += 'grey'; break;
-                  case '15': h += 'light-grey'; break;
-                }
-                h += ';';
+                h += ' background:' + colors[bgCode] + ';';
                 n += 3;
               }
               h += ' border-radius: 10px; border-style:solid; border-width:0px;">';
+              colorOpen = true;
               n += 2;
             }
-            else
+            else if (colorOpen)
             {
               h += '</span>';
+              colorOpen = false;
             }
             break;
           }
@@ -162,20 +138,61 @@ export default
             }
             break;
           }
+          case '&':
+          {
+            h += '&amp;';
+            break;
+          }
+          case '<':
+          {
+            h += '&lt;';
+            break;
+          }
+          case '>':
+          {
+            h += '&gt;';
+            break;
+          }
+          case '"':
+          {
+            h += '&quot;';
+            break;
+          }
+          case "'":
+          {
+            h += '&#39;';
+            break;
+          }
           default:
           {
             h += m[n];
           }
         }
       }
+      if (colorOpen)
+      {
+        h += '</span>';
+      }
+      if (u)
+      {
+        h += '</u>';
+      }
+      if (i)
+      {
+        h += '</i>';
+      }
+      if (b)
+      {
+        h += '</b>';
+      }
 
       return h;
     };
     // ]]]
     // [[[ enter()
-    s.enter = () =>
+    s.enter = (ev) =>
     {
-      if (window.event.keyCode == 13)
+      if (ev && ev.key === 'Enter')
       {
         s.chat();
       }
@@ -189,85 +206,46 @@ export default
         s.histories[s.user.v] = [];
       }
       s.history = s.histories[s.user.v];
-      s.users[s.user.v].unread = 0;
+      if (s.users[s.user.v])
+      {
+        s.users[s.user.v].unread = 0;
+      }
       s.u();
-      document.getElementById('radial_message').focus();
-      document.getElementById('radial_history').scrollTop = document.getElementById('radial_history').scrollHeight;
+      let elHistory = document.getElementById('radial_history');
+      if (elHistory)
+      {
+        elHistory.scrollTop = elHistory.scrollHeight;
+      }
+      document.getElementById('radial_message')?.focus();
     };
     // ]]]
     // [[[ init()
-    s.init = () =>
+    s.init = async () =>
     {
-      c.attachEvent('commonWsMessage_'+c.application, (data) =>
+      if (!s.initialized)
       {
-        if (c.isDefined(data.detail) && c.isDefined(data.detail.Action) && c.isDefined(data.detail.User))
+        s.initialized = true;
+        c.attachEvent('commonWsMessage_'+c.application, (data) =>
         {
-          // [[[ chat
-          if (data.detail.Action == 'chat' && c.isDefined(data.detail.Message))
+          if (c.isDefined(data.detail) && c.isDefined(data.detail.Action) && c.isDefined(data.detail.User))
           {
-            let bFound = false;
-            if (!s.users[data.detail.User])
+            // [[[ chat
+            if (data.detail.Action == 'chat' && c.isDefined(data.detail.Message))
             {
-              s.users[data.detail.User] = {icon: '&#x0001F4A1;', sessions: [], unread: 0};
-            }
-            s.users[data.detail.User].connected = true;
-            if (c.isDefined(s.users[data.detail.User].FirstName))
-            {
-              data.detail.FirstName = s.users[data.detail.User].FirstName;
-            }
-            if (c.isDefined(s.users[data.detail.User].LastName))
-            {
-              data.detail.LasName = s.users[data.detail.User].LastName;
-            }
-            if (c.isDefined(data.detail.FirstName))
-            {
-              s.users[data.detail.User].FirstName = data.detail.FirstName;
-            }
-            if (c.isDefined(data.detail.LastName))
-            {
-              s.users[data.detail.User].LastName = data.detail.LastName;
-            }
-            s.sort();
-            for (let i = 0; !bFound && i < s.users[data.detail.User].sessions.length; i++)
-            {
-              if (s.users[data.detail.User].sessions[i] == data.detail.wsRequestID)
-              {
-                bFound = true;
-              }
-            }
-            if (!bFound)
-            {
-              s.users[data.detail.User].sessions.push(data.detail.wsRequestID);
-            }
-            if (s.user.v != data.detail.User)
-            {
-              s.users[data.detail.User].unread++;
-            }
-            if (!s.histories[data.detail.User])
-            {
-              s.histories[data.detail.User] = [];
-            }
-            data.detail.Message = s.convert(data.detail.Message);
-            s.histories[data.detail.User].push(data.detail);
-            while (s.histories[data.detail.User].length > 50)
-            {
-              s.histories[data.detail.User].shift();
-            }
-            s.u();
-            document.getElementById('radial_message').focus();
-            document.getElementById('radial_history').scrollTop = document.getElementById('radial_history').scrollHeight;
-          }
-          // ]]]
-          // [[[ connect
-          else if (data.detail.Action == 'connect')
-          {
-            if (c.getUserID() != data.detail.User)
-            {
+              let bFound = false;
               if (!s.users[data.detail.User])
               {
                 s.users[data.detail.User] = {icon: '&#x0001F4A1;', sessions: [], unread: 0};
               }
               s.users[data.detail.User].connected = true;
+              if (c.isDefined(s.users[data.detail.User].FirstName))
+              {
+                data.detail.FirstName = s.users[data.detail.User].FirstName;
+              }
+              if (c.isDefined(s.users[data.detail.User].LastName))
+              {
+                data.detail.LasName = s.users[data.detail.User].LastName;
+              }
               if (c.isDefined(data.detail.FirstName))
               {
                 s.users[data.detail.User].FirstName = data.detail.FirstName;
@@ -277,72 +255,127 @@ export default
                 s.users[data.detail.User].LastName = data.detail.LastName;
               }
               s.sort();
-              s.users[data.detail.User].sessions.push(data.detail.wsRequestID);
-              s.u();
-            }
-          }
-          // ]]]
-          // [[[ disconnect
-          else if (data.detail.Action == 'disconnect')
-          {
-            if (c.getUserID() != data.detail.User && s.users[data.detail.User])
-            {
-              let sessions = [];
-              for (let i = 0; i < s.users[data.detail.User].length; i++)
+              for (let i = 0; !bFound && i < s.users[data.detail.User].sessions.length; i++)
               {
-                if (s.users[data.detail.User].sessions[i] != data.detail.wsRequestID)
+                if (s.users[data.detail.User].sessions[i] == data.detail.wsRequestID)
                 {
-                  sessions.push(s.users[data.detail.User].sessions[i]);
+                  bFound = true;
                 }
               }
-              if (sessions.length > 0)
+              if (!bFound)
               {
-                s.users[data.detail.User].sessions = null;
-                s.users[data.detail.User].sessions = sessions;
+                s.users[data.detail.User].sessions.push(data.detail.wsRequestID);
               }
-              else
+              if (s.user.v != data.detail.User)
               {
-                s.users[data.detail.User].connected = false;
+                s.users[data.detail.User].unread++;
+              }
+              if (!s.histories[data.detail.User])
+              {
+                s.histories[data.detail.User] = [];
+              }
+              data.detail.Message = s.convert(data.detail.Message);
+              s.histories[data.detail.User].push(data.detail);
+              while (s.histories[data.detail.User].length > 50)
+              {
+                s.histories[data.detail.User].shift();
               }
               s.u();
-              document.getElementById('radial_message').focus();
-              document.getElementById('radial_history').scrollTop = document.getElementById('radial_history').scrollHeight;
+              let elHistory = document.getElementById('radial_history');
+              if (elHistory)
+              {
+                elHistory.scrollTop = elHistory.scrollHeight;
+              }
+              document.getElementById('radial_message')?.focus();
             }
+            // ]]]
+            // [[[ connect
+            else if (data.detail.Action == 'connect')
+            {
+              if (c.getUserID() != data.detail.User)
+              {
+                if (!s.users[data.detail.User])
+                {
+                  s.users[data.detail.User] = {icon: '&#x0001F4A1;', sessions: [], unread: 0};
+                }
+                s.users[data.detail.User].connected = true;
+                if (c.isDefined(data.detail.FirstName))
+                {
+                  s.users[data.detail.User].FirstName = data.detail.FirstName;
+                }
+                if (c.isDefined(data.detail.LastName))
+                {
+                  s.users[data.detail.User].LastName = data.detail.LastName;
+                }
+                s.sort();
+                s.users[data.detail.User].sessions.push(data.detail.wsRequestID);
+                s.u();
+              }
+            }
+            // ]]]
+            // [[[ disconnect
+            else if (data.detail.Action == 'disconnect')
+            {
+              if (c.getUserID() != data.detail.User && s.users[data.detail.User])
+              {
+                let sessions = [];
+                for (let i = 0; i < s.users[data.detail.User].sessions.length; i++)
+                {
+                  if (s.users[data.detail.User].sessions[i] != data.detail.wsRequestID)
+                  {
+                    sessions.push(s.users[data.detail.User].sessions[i]);
+                  }
+                }
+                if (sessions.length > 0)
+                {
+                  s.users[data.detail.User].sessions = null;
+                  s.users[data.detail.User].sessions = sessions;
+                }
+                else
+                {
+                  s.users[data.detail.User].connected = false;
+                }
+                s.u();
+                let elHistory = document.getElementById('radial_history');
+                if (elHistory)
+                {
+                  elHistory.scrollTop = elHistory.scrollHeight;
+                }
+                document.getElementById('radial_message')?.focus();
+              }
+            }
+            // ]]]
           }
-          // ]]]
-        }
-      });
+        });
+      }
       s.users = null;
       s.users = {'radial_bot': {connected: true, FirstName: 'Radial', icon: '&#x0001F916;', sessions: [], unread: 0}};
-      let request = {Interface: 'live', 'Function': 'list', Request: {Scope: 'all'}};
-      c.wsRequest(c.m_strAuthProtocol, request).then((response) =>
+      let response = await c.wsRequest(c.m_strAuthProtocol, {Interface: 'live', 'Function': 'list', Request: {Scope: 'all'}});
+      let error = {};
+      if (c.wsResponse(response, error) && c.isDefined(response.Response))
       {
-        let error = {};
-        if (c.wsResponse(response, error) && c.isDefined(response.Response))
+        for (let [strSession, data] of Object.entries(response.Response))
         {
-          for (let [strSession, data] of Object.entries(response.Response))
+          if (c.isDefined(data.User) && c.getUserID() != data.User)
           {
-            if (c.isDefined(data.User) && c.getUserID() != data.User)
+            if (!s.users[data.User])
             {
-              if (!s.users[data.User])
-              {
-                s.users[data.User] = {connected: true, FirstName: data.FirstName, LastName: data.LastName, icon: '&#x0001F4A1;', sessions: [], unread: 0};
-              }
-              s.users[data.User].sessions.push(data.wsRequestID);
+              s.users[data.User] = {connected: true, FirstName: data.FirstName, LastName: data.LastName, icon: '&#x0001F4A1;', sessions: [], unread: 0};
             }
+            s.users[data.User].sessions.push(data.wsRequestID);
           }
-          s.sort();
-          s.u();
         }
-        if (c.isParam(nav, 'user') && c.isDefined(s.users[c.getParam(nav, 'user')]))
-        {
-          s.user.v = c.getParam(nav, 'user');
-        }
-        else
-        {
-          s.user.v = 'radial_bot';
-        }
-      });
+        s.sort();
+        s.u();
+      }
+      if (c.isParam(nav, 'user') && c.isDefined(s.users[c.getParam(nav, 'user')]))
+      {
+        s.user.v = c.getParam(nav, 'user');
+      }
+      else
+      {
+        s.user.v = 'radial_bot';
+      }
     };
     // ]]]
     // [[[ isNumeric()
@@ -364,15 +397,21 @@ export default
     // [[[ resize()
     s.resize = () =>
     {
-      let history = document.getElementById('radial_history');
-      let user = document.getElementById('radial_user');
+      let elHistory = document.getElementById('radial_history');
+      let elUser = document.getElementById('radial_user');
       let maxHeight = document.documentElement.clientHeight - 200;
-      history.style.minHeight = maxHeight + 'px';
-      history.style.maxHeight = maxHeight + 'px';
-      history.scrollTop = history.scrollHeight;
-      user.style.minHeight = maxHeight + 'px';
-      user.style.maxHeight = maxHeight + 'px';
-      document.getElementById('radial_message').focus();
+      if (elHistory)
+      {
+        elHistory.style.minHeight = maxHeight + 'px';
+        elHistory.style.maxHeight = maxHeight + 'px';
+        elHistory.scrollTop = elHistory.scrollHeight;
+      }
+      if (elUser)
+      {
+        elUser.style.minHeight = maxHeight + 'px';
+        elUser.style.maxHeight = maxHeight + 'px';
+      }
+      document.getElementById('radial_message')?.focus();
     };
     // ]]]
     // [[[ sort()
@@ -442,14 +481,18 @@ export default
     {
       s.init();
     }
-    c.attachEvent('appReady', (data) =>
+    if (!s.listenersBound)
     {
-      s.init();
-    });
-    window.addEventListener('resize', () =>
-    {
-      s.resize();
-    });
+      s.listenersBound = true;
+      c.attachEvent('appReady', (data) =>
+      {
+        s.init();
+      });
+      window.addEventListener('resize', () =>
+      {
+        s.resize();
+      });
+    }
     // ]]]
   },
   // ]]]
@@ -481,7 +524,7 @@ export default
     </div>
     <div class="row">
       <div class="col">
-        <input type="text" class="form-control form-control-sm bg-primary-subtle border border-primary-subtle" id="radial_message" c-model="message" c-keyup="enter()" placeholder="Type message and hit enter..." style="font-family: monospace, monospace; margin-top: 10px;">
+        <input type="text" class="form-control form-control-sm bg-primary-subtle border border-primary-subtle" id="radial_message" c-model="message" c-keyup="enter(event)" placeholder="Type message and hit enter..." style="font-family: monospace, monospace; margin-top: 10px;">
       </div>
     </div>
     {{else}}
