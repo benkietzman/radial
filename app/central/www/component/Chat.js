@@ -456,13 +456,13 @@ export default
     {
       s.init();
     }
+    c.attachEvent('appReady', (data) =>
+    {
+      s.init();
+    }, 'Chat');
     if (!s.bMain)
     {
       s.bMain = true;
-      c.attachEvent('appReady', (data) =>
-      {
-        s.init();
-      });
       window.addEventListener('resize', () =>
       {
         s.resize();
