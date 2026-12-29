@@ -26,7 +26,7 @@ export default
     });
     // ]]]
     // [[[ load()
-    let load = async () =>
+    s.load = async () =>
     {
       let resApplications = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applications', Request: {count: 1}});
       let errApplications = {};
@@ -77,7 +77,7 @@ export default
     s.u();
     if (a.ready())
     {
-      load();
+      s.load();
     }
     else
     {
@@ -86,7 +86,7 @@ export default
     c.attachEvent('appReady', (data) =>
     {
       s.info.v = null;
-      load();
+      s.load();
     }, 'Home');
     // ]]]
   },
