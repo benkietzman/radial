@@ -26,24 +26,21 @@ export default
     });
     // ]]]
     // [[[ loadApplications()
-    s.loadApplications = () =>
+    s.loadApplications = async () =>
     {
       s.info.v = 'Retrieving applications...';
-      let request = {Interface: 'database', Database: 'central_r', Query: 'select a.id, a.name, b.description, b.user_id from application a, application_account b where a.id = b.application_id and lower(b.user_id) like lower(\'%'+c.esc(s.user.v)+'%\') order by a.name'};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select a.id, a.name, b.description, b.user_id from application a, application_account b where a.id = b.application_id and lower(b.user_id) like lower(\'%'+c.esc(s.user.v)+'%\') order by a.name'});
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
-        {
-          s.applications = response.Response;
-          s.u();
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.applications = response.Response;
+        s.u();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ search()
@@ -76,7 +73,7 @@ export default
         s.user.v = c.getParam(nav, 'user');
         s.loadApplications();
       }
-    });
+    }, 'ApplicationAccounts');
     // ]]]
   },
   // ]]]
