@@ -29,7 +29,6 @@ export default
     s.loadIssue = async (nID) =>
     {
       s.info.v = 'Retrieving issue...';
-      let request = {Interface: 'central', 'Function': 'applicationIssue', Request: {id: nID}};
       let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssue', Request: {id: nID}});
       let error = {};
       s.info.v = null;
@@ -53,55 +52,53 @@ export default
       if (c.wsResponse(response, error))
       {
         s.issues = response.Response;
-        for (let i = 0; i < s.issues.length; i++)
-        {
-          let request = {Interface: 'central', 'Function': 'application', Request: {id: s.issues[i].application_id, i: i}};
-          c.wsRequest('radial', request).then((response) =>
+        s.u();
+        const uniqueAppIds = [...new Set(s.issues.map((issue) => issue.application_id).filter(Boolean))];
+        const appCache = {};
+        await Promise.all(
+        [
+          ...uniqueAppIds.map(async (appId) =>
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            let [resApp, resContacts] = await Promise.all([c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {id: appId}}), c.wsRequest('radial', { Interface: 'central', 'Function': 'applicationUsersByApplicationID', Request: {application_id: appId, 'Primary Developer': 1, 'Backup Developer': 1, 'Primary Contact': 1}})]);
+            let errApp = {};
+            if (c.wsResponse(resApp, errApp))
             {
-              let i = response.Request.i;
-              s.issues[i].application = response.Response;
-              let request = {Interface: 'central', 'Function': 'applicationUsersByApplicationID', Request: {application_id: s.issues[i].application_id, 'Primary Developer': 1, 'Backup Developer': 1, 'Primary Contact': 1, i: i}};
-              c.wsRequest('radial', request).then((response) =>
+              appCache[appId] = resApp.Response;
+              let errContacts = {};
+              if (c.wsResponse(resContacts, errContacts))
               {
-                let error = {};
-                if (c.wsResponse(response, error))
-                {
-                  let i = response.Request.i;
-                  s.issues[i].application.contacts = response.Response;
-                  s.u();
-                }
-                else
-                {
-                  c.pushErrorMessage(error.message);
-                }
-              });
-              s.u();
+                appCache[appId].contacts = resContacts.Response;
+              }
+              else
+              {
+                c.pushErrorMessage(errContacts.message);
+              }
             }
             else
             {
-              c.pushErrorMessage(error.message);
+              c.pushErrorMessage(errApp.message);
             }
-          });
-          request = null;
-          request = {Interface: 'central', 'Function': 'applicationIssueComments', Request: {issue_id: s.issues[i].id, limit: 1, i: i}};
-          c.wsRequest('radial', request).then((response) =>
+          }),
+          ...s.issues.map(async (issue) =>
           {
-            let error = {};
-            if (c.wsResponse(response, error))
+            let resComments = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueComments', Request: {issue_id: issue.id, limit: 1}});
+            let errComments = {};
+            if (c.wsResponse(resComments, errComments))
             {
-              let i = response.Request.i;
-              s.issues[i].comments = response.Response;
-              s.u();
+              issue.comments = resComments.Response;
             }
             else
             {
-              c.pushErrorMessage(error.message);
+              c.pushErrorMessage(errComments.message);
             }
-          });
+          })
+        ]);
+        for (let issue of s.issues)
+        {
+          if (issue.application_id && appCache[issue.application_id])
+          {
+            issue.application = appCache[issue.application_id];
+          }
         }
         s.u();
       }
