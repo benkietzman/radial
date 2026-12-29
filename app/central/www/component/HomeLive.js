@@ -96,9 +96,9 @@ export default
               s.info.v = 'Sending notification...';
               let response = await c.wsRequest('radial', {Interface: 'live', 'Function': 'message', Request: {Application: s.application.v.name, Message: {Action: 'message', Class: s['class'].v, Title: s.title.v, Body: s.body.v + '\n\n-- ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ')'}}});
               let error = {};
+              s.info.v = null;
               if (c.wsResponse(response, error))
               {
-                s.info.v = null;
                 s.u();
               }
               else
@@ -108,7 +108,7 @@ export default
             }
             else
             {
-              c.pushErrorMessage(('Please provide the Body.');
+              c.pushErrorMessage('Please provide the Body.');
             }
           }
           else
