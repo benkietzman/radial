@@ -81,26 +81,23 @@ export default
     };
     // ]]]
     // [[[ loadApplications()
-    s.loadApplications = () =>
+    s.loadApplications = async () =>
     {
       if (c.isValid())
       {
         s.info.v = 'Retrieving applications...';
-        let request = {Interface: 'central', 'Function': 'applications', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applications', Request: {}});
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.info.v = null;
-            s.applications = response.Response;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.applications = response.Response;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -123,26 +120,23 @@ export default
     };
     // ]]]
     // [[[ loadGroups()
-    s.loadGroups = () =>
+    s.loadGroups = async () =>
     {
       if (c.isValid())
       {
         s.info.v = 'Retrieving groups...';
-        let request = {Interface: 'central', 'Function': 'groups', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groups', Request: {}})
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.info.v = null;
-            s.groups = response.Response;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.groups = response.Response;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -165,26 +159,23 @@ export default
     };
     // ]]]
     // [[[ loadServers()
-    s.loadServers = () =>
+    s.loadServers = async () =>
     {
       if (c.isValid())
       {
         s.info.v = 'Retrieving servers...';
-        let request = {Interface: 'central', 'Function': 'servers', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'servers', Request: {}});
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.info.v = null;
-            s.servers = response.Response;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.servers = response.Response;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -207,30 +198,27 @@ export default
     };
     // ]]]
     // [[[ loadUsers()
-    s.loadUsers = () =>
+    s.loadUsers = async () =>
     {
       if (c.isValid())
       {
         s.info.v = 'Retrieving users...';
-        let request = {Interface: 'central', 'Function': 'users', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'users', Request: {}});
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
+          s.users = response.Response;
+          for (let i = 0; i < s.users.length; i++)
           {
-            s.info.v = null;
-            s.users = response.Response;
-            for (let i = 0; i < s.users.length; i++)
-            {
-              s.users[i].name = s.users[i].last_name + ', ' + s.users[i].first_name + ' (' + s.users[i].userid + ')';
-            }
-            s.u();
+            s.users[i].name = s.users[i].last_name + ', ' + s.users[i].first_name + ' (' + s.users[i].userid + ')';
           }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -239,7 +227,7 @@ export default
     };
     // ]]]
     // [[[ send()
-    s.send = () =>
+    s.send = async () =>
     {
       if (c.isValid())
       {
@@ -267,20 +255,18 @@ export default
               request.Request.id = s.user.v.id;
             }
             request.Request.notification = s.notification.v;
-            c.wsRequest('radial', request).then((response) =>
+            let response = await c.wsRequest('radial', request);
+            let error = {};
+            s.info.v = null;
+            if (c.wsResponse(response, error))
             {
-              let error = {};
-              if (c.wsResponse(response, error))
-              {
-                s.info.v = null;
-                s.notified = 'Notification has been sent.';
-                s.u();
-              }
-              else
-              {
-                c.pushErrorMessage(error.message);
-              }
-            });
+              s.notified = 'Notification has been sent.';
+              s.u();
+            }
+            else
+            {
+              c.pushErrorMessage(error.message);
+            }
           }
           else
           {
@@ -314,7 +300,7 @@ export default
     {
       s.info.v = null;
       s.load();
-    });
+    }, 'HomeNotify');
     // ]]]
   },
   // ]]]
