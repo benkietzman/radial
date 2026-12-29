@@ -64,25 +64,28 @@ export default
     // [[[ loadApplications()
     s.loadApplications = async () =>
     {
-      s.info.v = 'Retrieving applications...';
-      let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select a.id, a.name application, b.identifier, b.name, c.pattern, c.repo from application a, application_repo b, repo c where a.id = b.application_id and b.repo_id = c.id and c.id = \''+c.esc(s.repo.v.id)+'\''+((s.identifier.v && s.identifier.v.trim() != '')?' and lower(b.identifier) = lower(\''+c.esc(s.identifier.v)+'\')':'')+' order by a.name'});
-      let error = {};
-      s.info.v = null;
-      if (c.wsResponse(response, error))
+      if (s.repo?.v?.id)
       {
-        s.applications = response.Response;
-        for (let i = 0; i < s.applications.length; i++)
+        s.info.v = 'Retrieving applications...';
+        let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select a.id, a.name application, b.identifier, b.name, c.pattern, c.repo from application a, application_repo b, repo c where a.id = b.application_id and b.repo_id = c.id and c.id = \''+c.esc(s.repo.v.id)+'\''+((s.identifier.v && s.identifier.v.trim() != '')?' and lower(b.identifier) = lower(\''+c.esc(s.identifier.v)+'\')':'')+' order by a.name'});
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
         {
-          if (s.applications[i].pattern != '')
+          s.applications = response.Response;
+          for (let i = 0; i < s.applications.length; i++)
           {
-            s.applications[i].website = s.applications[i].pattern.replace('[IDENTIFIER]', s.applications[i].identifier);
+            if (s.applications[i].pattern != '')
+            {
+              s.applications[i].website = s.applications[i].pattern.replace('[IDENTIFIER]', s.applications[i].identifier);
+            }
           }
+          s.u();
         }
-        s.u();
-      }
-      else
-      {
-        c.pushErrorMessage(error.message);
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
