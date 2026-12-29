@@ -58,26 +58,23 @@ export default
     };
     // ]]]
     // [[[ loadApplications()
-    s.loadApplications = () =>
+    s.loadApplications = async () =>
     {
       if (c.isValid())
       {
         s.info.v = 'Retrieving applications...';
-        let request = {Interface: 'database', Database: 'central_r', Query: 'select distinct a.id, a.name from application a, application_account b, account_type c where a.id = b.application_id and b.type_id = c.id and a.website is not null and c.type = \'Radial - WebSocket\' order by a.name'};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select distinct a.id, a.name from application a, application_account b, account_type c where a.id = b.application_id and b.type_id = c.id and a.website is not null and c.type = \'Radial - WebSocket\' order by a.name'});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.info.v = null;
-            s.applications = response.Response;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.info.v = null;
+          s.applications = response.Response;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -86,7 +83,7 @@ export default
     };
     // ]]]
     // [[[ send()
-    s.send = () =>
+    s.send = async () =>
     {
       if (c.isValid())
       {
@@ -97,20 +94,17 @@ export default
             if (s.body.v)
             {
               s.info.v = 'Sending notification...';
-              let request = {Interface: 'live', 'Function': 'message', Request: {Application: s.application.v.name, Message: {Action: 'message', Class: s['class'].v, Title: s.title.v, Body: s.body.v + '\n\n-- ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ')'}}};
-              c.wsRequest('radial', request).then((response) =>
+              let response = await c.wsRequest('radial', {Interface: 'live', 'Function': 'message', Request: {Application: s.application.v.name, Message: {Action: 'message', Class: s['class'].v, Title: s.title.v, Body: s.body.v + '\n\n-- ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ')'}}});
+              let error = {};
+              if (c.wsResponse(response, error))
               {
-                let error = {};
-                if (c.wsResponse(response, error))
-                {
-                  s.info.v = null;
-                  s.u();
-                }
-                else
-                {
-                  c.pushErrorMessage(error.message);
-                }
-              });
+                s.info.v = null;
+                s.u();
+              }
+              else
+              {
+                c.pushErrorMessage(error.message);
+              }
             }
             else
             {
@@ -149,7 +143,7 @@ export default
     {
       s.info.v = null;
       s.load();
-    });
+    }, 'HomeLive');
     // ]]]
   },
   // ]]]
