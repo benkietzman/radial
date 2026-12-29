@@ -78,7 +78,7 @@ export default
     };
     // ]]]
     // [[[ process()
-    s.process = (strFunction) =>
+    s.process = async (strFunction) =>
     {
       if (c.isValid('Builder') && s.server?.v?.name && s['package']?.v?.name)
       {
@@ -87,20 +87,18 @@ export default
         s.results = [];
         s.u();
         let request = {Interface: 'builder', 'Function': strFunction, Request: {Server: s.server.v.name, Package: s['package'].v.name}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'builder', 'Function': strFunction, Request: {Server: s.server.v.name, Package: s['package'].v.name}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.processing = 'Processing completed successfully.';
-          }
-          else
-          {
-            s.processing = 'Processing failed.';
-            c.pushErrorMessage(error.message);
-          }
-          s.u();
-        });
+          s.processing = 'Processing completed successfully.';
+        }
+        else
+        {
+          s.processing = 'Processing failed.';
+          c.pushErrorMessage(error.message);
+        }
+        s.u();
       }
     };
     // ]]]
