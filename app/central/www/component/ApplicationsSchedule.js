@@ -36,41 +36,43 @@ export default
       s.info.v = null;
       if (c.wsResponse(response, error))
       {
-        for (let i = 0; i < response.Response.length; i++)
-        { 
-          s.issues.push(response.Response[i]);
-          let j = s.issues.length - 1;
-          let request = {Interface: 'central', 'Function': 'application', Request: {id: s.issues[j].application_id, i: j}};
-          c.wsRequest('radial', request).then((response) =>
+        s.u();
+        let uniqueAppIds = [...new Set(s.issues.map((issue) => issue.application_id).filter(Boolean))];
+        let appCache = {};
+        await Promise.all([
+          ...uniqueAppIds.map(async (appId) =>
           {
-            let error = {};
-            if (c.wsResponse(response, error))
+            let resApp = await c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {id: appId}});
+            const errApp = {};
+            if (c.wsResponse(resApp, errApp))
             {
-              let i = response.Request.i;
-              s.issues[i].application = response.Response;
-              s.u();
+              appCache[appId] = resApp.Response;
             }
             else
             {
-              c.pushErrorMessage(error.message);
+              c.pushErrorMessage(errApp.message);
             }
-          });
-          request = null;
-          request = {Interface: 'central', 'Function': 'applicationIssueComments', Request: {issue_id: s.issues[j].id, limit: 1, i: j}};
-          c.wsRequest('radial', request).then((response) =>
+          }),
+          ...s.issues.map(async (issue) =>
           {
-            let error = {};
-            if (c.wsResponse(response, error))
+            let resComments = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueComments', Request: {issue_id: issue.id, limit: 1}});
+            const errComments = {};
+            if (c.wsResponse(resComments, errComments))
             {
-              let i = response.Request.i;
-              s.issues[i].comments = response.Response;
-              s.u();
+              issue.comments = resComments.Response;
             }
             else
             {
-              c.pushErrorMessage(error.message);
+              c.pushErrorMessage(errComments.message);
             }
-          });
+          })
+        ]);
+        for (let issue of s.issues)
+        {
+          if (issue.application_id && appCache[issue.application_id])
+          {
+            issue.application = appCache[issue.application_id];
+          }
         }
         s.u();
       }
