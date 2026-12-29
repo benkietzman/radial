@@ -89,9 +89,9 @@ export default
       {
         if (s.application.v)
         {
-          if (s.title.v)
+          if (s.title.v && s.title.v.trim() != '')
           {
-            if (s.body.v)
+            if (s.body.v && s.body.v.trim() != '')
             {
               s.info.v = 'Sending notification...';
               let response = await c.wsRequest('radial', {Interface: 'live', 'Function': 'message', Request: {Application: s.application.v.name, Message: {Action: 'message', Class: s['class'].v, Title: s.title.v, Body: s.body.v + '\n\n-- ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ')'}}});
