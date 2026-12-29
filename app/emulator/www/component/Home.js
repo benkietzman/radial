@@ -966,19 +966,16 @@ export default
     };
     // ]]]
     // [[[ launch()
-    s.launch = (strServer) =>
+    s.launch = async (strServer) =>
     {
-      let request = {Interface: 'emulator', 'Function': 'launch', Request: {Command: s.command.v}};
       s.clear();
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'emulator', 'Function': 'launch', Request: {Command: s.command.v}});
+      let error = {};
+      if (!c.wsResponse(response, error))
       {
-        let error = {};
-        if (!c.wsResponse(response, error))
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ process()
@@ -1078,7 +1075,7 @@ export default
       s.info.v = null;
       s.init();
       s.u();
-    });
+    }, 'Home');
     c.attachEvent('commonWsMessage_Emulator', (data) =>
     {
       if (data.detail && data.detail.Action && data.detail.Action == 'data' && data.detail.Data)
@@ -1090,7 +1087,7 @@ export default
         }
         s.refresh();
       }
-    });
+    }, 'Home');
     // ]]]
   },
   // ]]]
