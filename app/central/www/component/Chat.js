@@ -342,6 +342,7 @@ export default
       {
         s.user.v = 'radial_bot';
       }
+      s.hist();
     };
     // ]]]
     // [[[ isNumeric()
