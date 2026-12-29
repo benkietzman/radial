@@ -69,11 +69,11 @@ export default
       {
         if (s.mess.v)
         {
-          let targets = ((s.target.v)?s.target.v.split(',').map((t) => t.trim()).filter(Boolean):[]);
+          let channels = ((s.target.v)?s.target.v.split(',').map((t) => t.trim()).filter(Boolean):[]);
           let strMessage = '<ETX>08,03 ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ') <ETX> ' + s.mess.v;
           s.success.v = null;
           s.info.v = 'Sending chat...';
-          let results = await Promise.all(channels.map((channel) => c.wsRequest('radial', {Interface: 'irc', 'Function': 'chat', Target: channel, Message: formattedMessage})));
+          let results = await Promise.all(channels.map((channel) => c.wsRequest('radial', {Interface: 'irc', 'Function': 'chat', Target: channel, Message: strMessage})));
           s.info.v = null;
           let bSucceeded = true;
           for (let response of results)
