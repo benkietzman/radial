@@ -684,7 +684,7 @@ export default
   <div class="table-responsive">
     <table class="table table-condensed table-striped">
       <tr>
-        <th>Server</td>
+        <th>Server</th>
       </tr>
       {{#each group.servers}}
       <tr>
