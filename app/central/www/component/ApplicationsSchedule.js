@@ -36,6 +36,7 @@ export default
       s.info.v = null;
       if (c.wsResponse(response, error))
       {
+        s.issues = response.Response;
         s.u();
         let uniqueAppIds = [...new Set(s.issues.map((issue) => issue.application_id).filter(Boolean))];
         let appCache = {};
