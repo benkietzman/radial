@@ -87,7 +87,7 @@ export default
     {
       s.info.v = null;
       load();
-    });
+    }, 'Home');
     // ]]]
   },
   // ]]]
