@@ -42,6 +42,7 @@ export default
         s.servers = null;
         s.user = null;
         s.users = null;
+        s.narrow = null;
         s.u();
         if (s.type.v == 'application')
         {
@@ -299,7 +300,7 @@ export default
   template: `
   <h3 class="page-header">Send a Notification</h3>
   <p>
-    Notifications can be sent to applications, group, servers, and users.
+    Notifications can be sent to applications, groups, servers, and users.
   </p>
   <div class="row" style="margin-bottom: 10px;">
     <div class="col-md-12">
