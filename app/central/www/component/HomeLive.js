@@ -65,9 +65,9 @@ export default
         s.info.v = 'Retrieving applications...';
         let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select distinct a.id, a.name from application a, application_account b, account_type c where a.id = b.application_id and b.type_id = c.id and a.website is not null and c.type = \'Radial - WebSocket\' order by a.name'});
         let error = {};
+        s.info.v = null;
         if (c.wsResponse(response, error))
         {
-          s.info.v = null;
           s.applications = response.Response;
           s.u();
         }
@@ -108,17 +108,17 @@ export default
             }
             else
             {
-              alert('Please provide the Body.');
+              c.pushErrorMessage(('Please provide the Body.');
             }
           }
           else
           {
-            alert('Please provide the Title.');
+            c.pushErrorMessage('Please provide the Title.');
           }
         }
         else
         {
-          alert('Please select an Application.');
+          c.pushErrorMessage('Please select an Application.');
         }
       }
       else
@@ -159,14 +159,12 @@ export default
       {{#isValid}}
       <div class="row">
         <div class="col-md-3" style="padding-top: 10px;">
-          {{#if ../applications}}
           <div class="input-group"><span class="input-group-text">App</span><input type="text" class="form-control" id="narrow" c-model="narrow" c-render placeholder="Narrow"></div>
           <select class="form-control" c-model="application" c-change="loadApplication()" size="2" style="height: 200px;" c-json>
             {{#eachFilter ../applications 'name' ../narrow}}
             <option value="{{json .}}">{{name}}</option>
             {{/eachFilter}}
           </select>
-          {{/if}}
         </div>
         <div class="col-md-9">
           {{#if ../display}}
