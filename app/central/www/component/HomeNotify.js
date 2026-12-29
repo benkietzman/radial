@@ -236,7 +236,7 @@ export default
           if (s.notification.v)
           {
             s.info.v = 'Sending notification...';
-            s.notified = null;
+            s.notified.v = null;
             let request = {Interface: 'central', 'Function': s.type.v + 'Notify', Request: {}};
             if (s.type.v == 'application')
             {
@@ -260,8 +260,7 @@ export default
             s.info.v = null;
             if (c.wsResponse(response, error))
             {
-              s.notified = 'Notification has been sent.';
-              s.u();
+              s.notified.v = 'Notification has been sent.';
             }
             else
             {
@@ -376,11 +375,9 @@ export default
                 </div>
               </div>
             </div>
-            {{#if notified}}
             <div class="card-footer">
               <div c-model="notified" class="text-success"></div>
             </div>
-            {{/if}}
           </div>
           {{/if}}
         </div>
