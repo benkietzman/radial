@@ -40,34 +40,30 @@ export default
     };
     // ]]]
     // [[[ load()
-    s.load = () =>
+    s.load = async () =>
     {
       s.info.v = 'Retrieving channels...';
-      let request = {Interface: 'irc', 'Function': 'channels'};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'irc', 'Function': 'channels'})
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
+        s.channels = null;
+        s.channels = [];
+        for (let channel of Object.keys(response.Response))
         {
-          s.channels = null;
-          s.channels = [];
-          for (let channel of Object.keys(response.Response))
-          {
-            s.channels.push({name: channel, present: response.Response[channel]});
-          }
-          s.u();
+          s.channels.push({name: channel, present: response.Response[channel]});
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
-      s.u();
+        s.u();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ send()
-    s.send = () =>
+    s.send = async () =>
     {
       if (s.target.v)
       {
@@ -78,20 +74,17 @@ export default
           {
             s.success.v = null;
             s.info.v = 'Sending chat...';
-            let request = {Interface: 'irc', 'Function': 'chat', Target: channels[i].trim(), Message: '<ETX>08,03 ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ') <ETX> ' + s.mess.v};
-            c.wsRequest('radial', request).then((response) =>
+            let response = await c.wsRequest('radial', {Interface: 'irc', 'Function': 'chat', Target: channels[i].trim(), Message: '<ETX>08,03 ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ') <ETX> ' + s.mess.v});
+            let error = {};
+            s.info.v = null;
+            if (c.wsResponse(response, error))
             {
-              let error = {};
-              s.info.v = null;
-              if (c.wsResponse(response, error))
-              {
-                s.success.v = 'Successfully sent chat.';
-              }
-              else
-              {
-                c.pushErrorMessage(error.message);
-              }
-            });
+              s.success.v = 'Successfully sent chat.';
+            }
+            else
+            {
+              c.pushErrorMessage(error.message);
+            }
           }
         }
         else
@@ -119,7 +112,7 @@ export default
     c.attachEvent('appReady', (data) =>
     {
       s.load();
-    });
+    }, 'HomeIrc');
     // ]]]
   },
   // ]]]
