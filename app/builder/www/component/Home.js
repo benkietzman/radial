@@ -18,11 +18,12 @@ export default
       a: a,
       c: c,
       bLoaded: false,
-      bMain: false
+      bMain: false,
+      results: []
     });
     // ]]]
     // [[[ init()
-    s.init = () =>
+    s.init = async () =>
     {
       s.bLoaded = true;
       if (c.isValid('Builder'))
@@ -30,52 +31,45 @@ export default
         s.servers = null;
         s.servers = [];
         s.server = null;
-        let request = {Interface: 'central', 'Function': 'servers'};
-        c.wsRequest('radial', request).then((response) =>
+        s.config = null;
+        s.config = {};
+        s.packages = null;
+        s.packages = [];
+        s['package'] = null;
+        let [resServers, resConfig] = await Promise.all([c.wsRequest('radial', {Interface: 'central', 'Function': 'servers'}), c.wsRequest('radial', {Interface: 'builder', 'Function': 'config'})]);
+        let errServers = {};
+        if (c.wsResponse(resServers, errServers))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
+          s.servers = resServers.Response;
+          if (s.servers.length > 0)
           {
-            s.servers = response.Response;
-            if (s.servers.length > 0)
-            {
-              s.server = s.servers[0];
-            }
+            s.server = s.servers[0];
           }
-          else
+        }
+        else
+        {
+          c.pushErrorMessage(errServers.message);
+        }
+        let errConfig = {};
+        if (c.wsResponse(resConfig, errConfig))
+        {
+          s.config = resConfig.Response;
+          for (let key of Object.keys(s.config.packages))
           {
-            c.pushErrorMessage(error.message);
+            let pkg = s.config.packages[key];
+            pkg.name = key;
+            s.packages.push(pkg);
           }
-          s.config = null;
-          s.config = {};
-          s.packages = null;
-          s.packages = [];
-          s['package'] = null;
-          let request = {Interface: 'builder', 'Function': 'config'};
-          c.wsRequest('radial', request).then((response) =>
+          if (s.packages.length > 0)
           {
-            let error = {};
-            if (c.wsResponse(response, error))
-            {
-              s.config = response.Response;
-              for (let key of Object.keys(s.config.packages))
-              {
-                let pkg = s.config.packages[key];
-                pkg.name = key;
-                s.packages.push(pkg);
-              }
-              if (s.packages.length > 0)
-              {
-                s['package'] = s.packages[0];
-              }
-            }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-            s.u();
-          });
-        });
+            s['package'] = s.packages[0];
+          }
+        }
+        else
+        {
+          c.pushErrorMessage(errConfig.message);
+        }
+        s.u();
       }
       else
       {
@@ -86,7 +80,7 @@ export default
     // [[[ process()
     s.process = (strFunction) =>
     {
-      if (c.isValid('Builder'))
+      if (c.isValid('Builder') && s.server?.v?.name && s['package']?.v?.name)
       {
         s.processing = 'Processing package...';
         s.results = null;
@@ -114,7 +108,7 @@ export default
     s.resize = () =>
     {         
       let results = document.getElementById('radial_results');
-      let maxHeight = document.documentElement.clientHeight - 200;
+      let maxHeight = Math.max(150, (document.documentElement.clientHeight - 200));
       if (results)
       {
         results.style.minHeight = maxHeight + 'px';
@@ -147,7 +141,11 @@ export default
       {
         s.results.push(data.detail);
         s.u();
-        document.getElementById('radial_results').scrollTop = document.getElementById('radial_results').scrollHeight;
+        let results = document.getElementById('radial_results');
+        if (results)
+        {
+          results.scrollTop = results.scrollHeight;
+        }
       }
     }, 'Home');
     if (!s.bMain)
@@ -166,10 +164,10 @@ export default
   {{#isValid "Builder"}}
   <div class="row">
     <div class="col-md-auto">
-      <div class="input-group"><span class="input-group-text bg-primary">Server</span><select class="form-control bg-primary-subtle border border-primary-subtle" c-model="server" c-change="u()" c-json>{{#each ../servers}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
+      <div class="input-group"><span class="input-group-text bg-primary">Server</span><select class="form-control bg-primary-subtle border border-primary-subtle" c-model="server" c-json>{{#each ../servers}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
     </div>
     <div class="col-md-auto">
-      <div class="input-group"><span class="input-group-text bg-warning text-dark">Package</span><select class="form-control bg-warning-subtle border border-warning-subtle" c-model="package" c-change="u()" c-json>{{#each ../packages}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
+      <div class="input-group"><span class="input-group-text bg-warning text-dark">Package</span><select class="form-control bg-warning-subtle border border-warning-subtle" c-model="package" c-json>{{#each ../packages}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
     </div>
     <div class="col-md-auto">
       <button class="btn btn-success" c-click="process('install')">Install</button>
