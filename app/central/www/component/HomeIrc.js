@@ -70,7 +70,7 @@ export default
         if (s.mess.v)
         {
           let targets = ((s.target.v)?s.target.v.split(',').map((t) => t.trim()).filter(Boolean):[]);
-          if (targets > 0)
+          if (targets.length > 0)
           {
             let strMessage = '<ETX>08,03 ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ') <ETX> ' + s.mess.v;
             s.success.v = null;
