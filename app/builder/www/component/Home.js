@@ -17,11 +17,12 @@ export default
     {
       a: a,
       c: c,
-      bLoaded: false
+      bLoaded: false,
+      bMain: false
     });
     // ]]]
     // [[[ init()
-    s.init = async () =>
+    s.init = () =>
     {
       s.bLoaded = true;
       if (c.isValid('Builder'))
@@ -29,46 +30,52 @@ export default
         s.servers = null;
         s.servers = [];
         s.server = null;
-        let resServers = await c.wsRequest('radial', {Interface: 'central', 'Function': 'servers'});
-        let errServers = {};
-        if (c.wsResponse(resServers, errServers))
+        let request = {Interface: 'central', 'Function': 'servers'};
+        c.wsRequest('radial', request).then((response) =>
         {
-          s.servers = resServers.Response;
-          if (s.servers.length > 0)
+          let error = {};
+          if (c.wsResponse(response, error))
           {
-            s.server = s.servers[0];
+            s.servers = response.Response;
+            if (s.servers.length > 0)
+            {
+              s.server = s.servers[0];
+            }
           }
-        }
-        else
-        {
-          c.pushErrorMessage(errServers.message);
-        }
-        s.config = null;
-        s.config = {};
-        s.packages = null;
-        s.packages = [];
-        s['package'] = null;
-        let resConfig = await c.wsRequest('radial', {Interface: 'builder', 'Function': 'config'});
-        let errConfig = {};
-        if (c.wsResponse(resConfig, errConfig))
-        {
-          s.config = resConfig.Response;
-          for (let key of Object.keys(s.config.packages))
+          else
           {
-            let pkg = s.config.packages[key];
-            pkg.name = key;
-            s.packages.push(pkg);
+            c.pushErrorMessage(error.message);
           }
-          if (s.packages.length > 0)
+          s.config = null;
+          s.config = {};
+          s.packages = null;
+          s.packages = [];
+          s['package'] = null;
+          let request = {Interface: 'builder', 'Function': 'config'};
+          c.wsRequest('radial', request).then((response) =>
           {
-            s['package'] = s.packages[0];
-          }
-        }
-        else
-        {
-          c.pushErrorMessage(errConfig.message);
-        }
-        s.u();
+            let error = {};
+            if (c.wsResponse(response, error))
+            {
+              s.config = response.Response;
+              for (let key of Object.keys(s.config.packages))
+              {
+                let pkg = s.config.packages[key];
+                pkg.name = key;
+                s.packages.push(pkg);
+              }
+              if (s.packages.length > 0)
+              {
+                s['package'] = s.packages[0];
+              }
+            }
+            else
+            {
+              c.pushErrorMessage(error.message);
+            }
+            s.u();
+          });
+        });
       }
       else
       {
@@ -77,7 +84,7 @@ export default
     };
     // ]]]
     // [[[ process()
-    s.process = async (strFunction) =>
+    s.process = (strFunction) =>
     {
       if (c.isValid('Builder'))
       {
@@ -85,18 +92,21 @@ export default
         s.results = null;
         s.results = [];
         s.u();
-        let resProcess = await c.wsRequest('radial', {Interface: 'builder', 'Function': strFunction, Request: {Server: s.server.v.name, Package: s['package'].v.name}});
-        let errProcess = {};
-        if (c.wsResponse(resProcess, errProcess))
+        let request = {Interface: 'builder', 'Function': strFunction, Request: {Server: s.server.v.name, Package: s['package'].v.name}};
+        c.wsRequest('radial', request).then((response) =>
         {
-          s.processing = 'Processing completed successfully.';
-        }
-        else
-        {
-          s.processing = 'Processing failed.';
-          c.pushErrorMessage(errProcess.message);
-        }
-        s.u();
+          let error = {};
+          if (c.wsResponse(response, error))
+          {
+            s.processing = 'Processing completed successfully.';
+          }
+          else
+          {
+            s.processing = 'Processing failed.';
+            c.pushErrorMessage(error.message);
+          }
+          s.u();
+        });
       }
     };
     // ]]]
@@ -140,10 +150,14 @@ export default
         document.getElementById('radial_results').scrollTop = document.getElementById('radial_results').scrollHeight;
       }
     }, 'Home');
-    c.attachEvent('resize', () =>
+    if (!s.bMain)
     {
-      s.resize();
-    }, 'Home');
+      s.bMain = true;
+      window.addEventListener('resize', () =>
+      {
+        s.resize();
+      });
+    }
     // ]]]
   },
   // ]]]
