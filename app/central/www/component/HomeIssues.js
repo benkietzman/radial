@@ -28,17 +28,24 @@ export default
     // [[[ addIssue()
     s.addIssue = async () =>
     {
-      s.info.v = 'Adding issue...';
-      let r4esponse = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueAdd', Request: {...c.simplify(s.issue), application_id: s.application.id, application_name: s.application.name}});
-      let error = {};
-      if (c.wsResponse(response, error))
+      if (s.issue?.summary?.v && s.issue.summary.v.trim() != '')
       {
-        s.info.v = 'Redirecting...';
-        document.location.href = '#/Applications/' + s.application.id + '/Issues/' + response.Response.id;
+        s.info.v = 'Adding issue...';
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueAdd', Request: {...c.simplify(s.issue), application_id: s.application.id, application_name: s.application.name}});
+        let error = {};
+        if (c.wsResponse(response, error))
+        {
+          s.info.v = 'Redirecting...';
+          document.location.href = '#/Applications/' + s.application.id + '/Issues/' + response.Response.id;
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
-        c.pushErrorMessage(error.message);
+        c.pushErrorMessage('Please provide the Summary.');
       }
     };
     // ]]]
@@ -87,12 +94,12 @@ export default
           {
             s.applications[i].display = true;
           }
-          if (c.isObject(nav.data) && c.isDefined(nav.data.id))
+          if (c.isParam(nav, 'id')))
           {
             let bFound = false; 
             for (let i = 0; !bFound && i < s.applications.length; i++)
             { 
-              if (s.applications[i].id == nav.data.id)
+              if (s.applications[i].id == c.getParam(nav, 'id'))
               { 
                 bFound = true;
                 s.selectApplication = s.applications[i].id;
@@ -103,18 +110,18 @@ export default
               s.loadApplication();
             }
           }
-          else if (c.isObject(nav.data) && c.isDefined(nav.data.application))
+          else if (c.isParam(nav, 'application'))
           {
             s.info.v = 'Retrieving application...';
-            let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {name: $routeParams.application}});
-            let error = {};
+            let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {name: c.getParam(nav, 'application')}});
+            let err = {};
             s.info.v = null;
-            if (c.wsResponse(response, error))
+            if (c.wsResponse(res, err))
             {
               let bFound = false;
               for (let i = 0; !bFound && i < s.applications.length; i++)
               {
-                if (s.applications[i].id == response.Response.id)
+                if (s.applications[i].id == res.Response.id)
                 {
                   bFound = true;
                   s.selectApplication = s.applications[i].id;
@@ -127,7 +134,7 @@ export default
             }
             else
             {
-              c.pushErrorMessage(error.message);
+              c.pushErrorMessage(err.message);
             }
           }
           else
@@ -154,7 +161,7 @@ export default
     {
       document.location.href = '#/Applications/Issues/' + c.getParam(nav, 'id');
     }
-    if (a.ready())
+    else if (a.ready())
     {
       s.loadApplications();
     }
