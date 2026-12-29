@@ -249,7 +249,7 @@ export default
       <div c-model="info" class="text-warning"></div>
       {{#if statistics}}
       <canvas id="chart"></canvas>
-      {{#ifCond showData.v '==' 'yes'}}
+      {{#ifCond showData.val '==' 'yes'}}
       <div class="table-responsive">
         <table class="table table-condensed table-striped">
           <tr>
