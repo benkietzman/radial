@@ -27,7 +27,7 @@ export default
     });
     // ]]]
     // [[[ connect()
-    s.connect = () =>
+    s.connect = async () =>
     {
       if (s.server.v)
       {
@@ -45,25 +45,26 @@ export default
             {
               request.Request.PrivateKey = s.privatekey.v;
             }
-            c.wsRequest('radial', request).then((response) =>
+            let response = await c.wsRequest('radial', request);
+            let error = {};
+            if (!c.wsResponse(response, error))
             {
-              let error = {};
-              if (!c.wsResponse(response, error))
-              {
-                c.pushErrorMessage(error.message);
-              }
-              if (c.isDefined(response.Session))
-              {
-                s.strSession = response.Session;
-              }
-              if (c.isDefined(response.Response))
-              {
-                s.screen.v = s.convert(response.Response);
-              }
-              s.u();
-              var div = document.getElementById('screen');
+              c.pushErrorMessage(error.message);
+            }
+            if (c.isDefined(response.Session))
+            {
+              s.strSession = response.Session;
+            }
+            if (c.isDefined(response.Response))
+            {
+              s.screen.v = s.convert(response.Response);
+            }
+            s.u();
+            let div = document.getElementById('screen');
+            if (div)
+            {
               div.scrollTop = div.scrollHeight;
-            });
+            }
           }
           else
           {
@@ -118,23 +119,21 @@ export default
     };
     // ]]]
     // [[[ disconnect()
-    s.disconnect = () =>
+    s.disconnect = async () =>
     {
       s.screen.v = '';
       let request = {Interface: 'ssh', 'Function': 'disconnect', Session: s.strSession};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'ssh', 'Function': 'disconnect', Session: s.strSession});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.strSession = null;
-          s.u();
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.strSession = null;
+        s.u();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ enter()
@@ -147,30 +146,30 @@ export default
     };
     // ]]]
     // [[[ send()
-    s.send = () =>
+    s.send = async () =>
     {
-      let request = {Interface: 'ssh', 'Function': 'send', Session: s.strSession, Request: s.command.v + '\n'};
-      s.command.v = null;
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'ssh', 'Function': 'send', Session: s.strSession, Request: s.command.v + '\n'});
+      let error = {};
+      s.command.v = '';
+      if (!c.wsResponse(response, error))
       {
-        let error = {};
-        if (!c.wsResponse(response, error))
-        {
-          c.pushErrorMessage(error.message);
-        }
-        if (!c.isDefined(response.Session))
-        {
-          s.strSession = null;
-        }
-        if (c.isDefined(response.Response))
-        {
-          s.screen.v += s.convert(response.Response);
-        }
-        s.u();
-        var div = document.getElementById('screen');
+        c.pushErrorMessage(error.message);
+      }
+      if (!c.isDefined(response.Session))
+      {
+        s.strSession = null;
+      }
+      if (c.isDefined(response.Response))
+      {
+        s.screen.v += s.convert(response.Response);
+      }
+      s.u();
+      var div = document.getElementById('screen');
+      if (div)
+      {
         div.scrollTop = div.scrollHeight;
-        document.getElementById('command').focus();
-      });
+      }
+      document.getElementById('command')?.focus();
     };
     // ]]]
     // [[[ main
