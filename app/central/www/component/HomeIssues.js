@@ -26,53 +26,43 @@ export default
     });
     // ]]]
     // [[[ addIssue()
-    s.addIssue = () =>
+    s.addIssue = async () =>
     {
       s.info.v = 'Adding issue...';
-      let request = {Interface: 'central', 'Function': 'applicationIssueAdd'};
-      request.Request = c.simplify(s.issue);
-      request.Request.application_id = s.application.id;
-      request.Request.application_name = s.application.name;
-      c.wsRequest('radial', request).then((response) =>
+      let r4esponse = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueAdd', Request: {...c.simplify(s.issue), application_id: s.application.id, application_name: s.application.name}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
+        s.info.v = 'Redirecting...';
+        document.location.href = '#/Applications/' + s.application.id + '/Issues/' + response.Response.id;
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+    };
+    // ]]]
+    // [[[ loadApplication()
+    s.loadApplication = async () =>
+    {
+      if (c.isValid() && s.selectApplication)
+      {
+        s.info.v = 'Retrieving application...';
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {id: s.selectApplication.v}});
         let error = {};
+        s.application = null;
+        s.issue = null;
+        s.info.v = null;
         if (c.wsResponse(response, error))
         {
-          s.info.v = 'Redirecting...';
-          document.location.href = '#/Applications/' + s.application.id + '/Issues/' + response.Response.id;
+          s.application = response.Response;
+          s.issue = {priority: '1'};
+          s.u();
         }
         else
         {
           c.pushErrorMessage(error.message);
         }
-      });
-    };
-    // ]]]
-    // [[[ loadApplication()
-    s.loadApplication = () =>
-    {
-      if (c.isValid() && s.selectApplication)
-      {
-        s.info.v = 'Retrieving application...';
-        let request = {Interface: 'central', 'Function': 'application'};
-        request.Request = {id: s.selectApplication.v};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          s.application = null;
-          s.issue = null;
-          s.info.v = null;
-          if (c.wsResponse(response, error))
-          {
-            s.application = response.Response;
-            s.issue = {priority: '1'};
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
       }
       else
       {
@@ -82,30 +72,50 @@ export default
     };
     // ]]]
     // [[[ loadApplications()
-    s.loadApplications = () =>
+    s.loadApplications = async () =>
     {
       if (c.isValid())
       {
         s.info.v = 'Retrieving applications...';
-        let request = {Interface: 'central', 'Function': 'applications', Request: {retired: false}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applications', Request: {retired: false}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
+          s.info.v = null;
+          s.applications = response.Response;
+          for (let i = 0; i < s.applications.length; i++)
           {
-            s.info.v = null;
-            s.applications = response.Response;
-            for (let i = 0; i < s.applications.length; i++)
-            {
-              s.applications[i].display = true;
-            }
-            if (c.isObject(nav.data) && c.isDefined(nav.data.id))
-            {
-              let bFound = false; 
-              for (let i = 0; !bFound && i < s.applications.length; i++)
+            s.applications[i].display = true;
+          }
+          if (c.isObject(nav.data) && c.isDefined(nav.data.id))
+          {
+            let bFound = false; 
+            for (let i = 0; !bFound && i < s.applications.length; i++)
+            { 
+              if (s.applications[i].id == nav.data.id)
               { 
-                if (s.applications[i].id == nav.data.id)
-                { 
+                bFound = true;
+                s.selectApplication = s.applications[i].id;
+              }
+            }
+            if (bFound)
+            {
+              s.loadApplication();
+            }
+          }
+          else if (c.isObject(nav.data) && c.isDefined(nav.data.application))
+          {
+            s.info.v = 'Retrieving application...';
+            let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {name: $routeParams.application}});
+            let error = {};
+            s.info.v = null;
+            if (c.wsResponse(response, error))
+            {
+              let bFound = false;
+              for (let i = 0; !bFound && i < s.applications.length; i++)
+              {
+                if (s.applications[i].id == response.Response.id)
+                {
                   bFound = true;
                   s.selectApplication = s.applications[i].id;
                 }
@@ -115,48 +125,21 @@ export default
                 s.loadApplication();
               }
             }
-            else if (c.isObject(nav.data) && c.isDefined(nav.data.application))
-            {
-              s.info.v = 'Retrieving application...';
-              let request = {Interface: 'central', 'Function': 'application'};
-              request.Request = {name: $routeParams.application};
-              c.wsRequest('radial', request).then((response) =>
-              {
-                let error = {};
-                s.info.v = null;
-                if (c.wsResponse(response, error))
-                {
-                  let bFound = false;
-                  for (let i = 0; !bFound && i < s.applications.length; i++)
-                  {
-                    if (s.applications[i].id == response.Response.id)
-                    {
-                      bFound = true;
-                      s.selectApplication = s.applications[i].id;
-                    }
-                  }
-                  if (bFound)
-                  {
-                    s.loadApplication();
-                  }
-                }
-                else
-                {
-                  c.pushErrorMessage(error.message);
-                }
-              });
-            }
             else
             {
-              s.info.v = 'Please select the appropriate Application.';
+              c.pushErrorMessage(error.message);
             }
-            s.u();
           }
           else
           {
-            c.pushErrorMessage(error.message);
+            s.info.v = 'Please select the appropriate Application.';
           }
-        });
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -183,7 +166,7 @@ export default
     {
       s.info.v = null;
       s.loadApplications();
-    });
+    }, 'HomeIssues');
     // ]]]
   },
   // ]]]
