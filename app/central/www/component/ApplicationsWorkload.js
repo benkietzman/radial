@@ -34,57 +34,60 @@ export default
       s.info.v = null;
       if (c.wsResponse(response, error))
       {
-        let ids = response.Response.map((appItem) => appItem.id).join(',');
-        s.info.v = 'Retrieving issues...';
-        let resIssues = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssuesByApplicationID', Request: {application_id: ids, open: 1}});
-        let errIssues = {};
-        s.info.v = null;
-        if (c.wsResponse(resIssues, errIssues))
+        if (response.Response.length > 0)
         {
-          s.issues = resIssues.Response;
-          s.u();
-          let uniqueAppIds = [...new Set(s.issues.map((issue) => issue.application_id).filter(Boolean))];
-          let appCache = {};
-          await Promise.all([
-            ...uniqueAppIds.map(async (appId) =>
-            {
-              let resApp = await c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {id: appId}});
-              let errApp = {};
-              if (c.wsResponse(resApp, errApp))
-              {
-                appCache[appId] = resApp.Response;
-              }
-              else
-              {
-                c.pushErrorMessage(errApp.message);
-              }
-            }),
-            ...s.issues.map(async (issue) =>
-            {
-              let resComments = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueComments', Request: {issue_id: issue.id, limit: 1}});
-              let errComments = {};
-              if (c.wsResponse(resComments, errComments))
-              {
-                issue.comments = resComments.Response;
-              }
-              else
-              {
-                c.pushErrorMessage(errComments.message);
-              }
-            })
-          ]);
-          for (let issue of s.issues)
+          let ids = response.Response.map((appItem) => appItem.id).join(',');
+          s.info.v = 'Retrieving issues...';
+          let resIssues = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssuesByApplicationID', Request: {application_id: ids, open: 1}});
+          let errIssues = {};
+          s.info.v = null;
+          if (c.wsResponse(resIssues, errIssues))
           {
-            if (issue.application_id && appCache[issue.application_id])
+            s.issues = resIssues.Response;
+            s.u();
+            let uniqueAppIds = [...new Set(s.issues.map((issue) => issue.application_id).filter(Boolean))];
+            let appCache = {};
+            await Promise.all([
+              ...uniqueAppIds.map(async (appId) =>
+              {
+                let resApp = await c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {id: appId}});
+                let errApp = {};
+                if (c.wsResponse(resApp, errApp))
+                {
+                  appCache[appId] = resApp.Response;
+                }
+                else
+                {
+                  c.pushErrorMessage(errApp.message);
+                }
+              }),
+              ...s.issues.map(async (issue) =>
+              {
+                let resComments = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueComments', Request: {issue_id: issue.id, limit: 1}});
+                let errComments = {};
+                if (c.wsResponse(resComments, errComments))
+                {
+                  issue.comments = resComments.Response;
+                }
+                else
+                {
+                  c.pushErrorMessage(errComments.message);
+                }
+              })
+            ]);
+            for (let issue of s.issues)
             {
-              issue.application = appCache[issue.application_id];
+              if (issue.application_id && appCache[issue.application_id])
+              {
+                issue.application = appCache[issue.application_id];
+              }
             }
+            s.u();
           }
-          s.u();
-        }
-        else
-        {
-          c.pushErrorMessage(errIssues.message);
+          else
+          {
+            c.pushErrorMessage(errIssues.message);
+          }
         }
       }
       else
