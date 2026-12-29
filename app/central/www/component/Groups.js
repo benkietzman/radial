@@ -35,16 +35,19 @@ export default
     // [[[ addGroup()
     s.addGroup = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'groupAdd', Request: c.simplify(s.d.group)};
-      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupAdd', Request: c.simplify(s.d.group)});
-      let error = {};
-      if (c.wsResponse(response, error))
+      if (s.d.group?.name?.v && s.d.group.name.v.trim() != '')
       {
-        document.location.href = '#/Groups/?group=' + encodeURIComponent(s.d.group.name.v);
-      }
-      else
-      {
-        c.pushErrorMessage(error.message);
+        let request = {Interface: 'central', 'Function': 'groupAdd', Request: c.simplify(s.d.group)};
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupAdd', Request: c.simplify(s.d.group)});
+        let error = {};
+        if (c.wsResponse(response, error))
+        {
+          document.location.href = '#/Groups/?group=' + encodeURIComponent(s.d.group.name.v);
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
@@ -52,7 +55,7 @@ export default
     s.addContact = async () =>
     {
       s.contact.group_id = s.group.id;
-      let response = c.wsRequest('radial', {Interface: 'central', 'Function': 'groupUserAdd', Request: c.simplify(s.contact)});
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupUserAdd', Request: c.simplify(s.contact)});
       let error = {};
       if (c.wsResponse(response, error))
       {
@@ -119,7 +122,7 @@ export default
     // [[[ loadGroup()
     s.loadGroup = async () =>
     {
-      s.preLoad();
+      await s.preLoad();
       if (c.isParam(nav, 'id') || c.isParam(nav, 'group'))
       {
         let strForm = ((c.isParam(nav, 'form'))?c.getParam(nav, 'form'):'General');
@@ -174,7 +177,7 @@ export default
     // [[[ loadGroups()
     s.loadGroups = async () =>
     {
-      s.preLoad();
+      await s.preLoad();
       if (s.list)
       {
         if (c.isParam(nav, 'letter'))
@@ -307,23 +310,26 @@ export default
     // [[[ sendNotification()
     s.sendNotification = async () =>
     {
-      if (s.bNotified)
+      if (s.notification?.v && s.notification.v.trim() != '')
       {
-        s.bNotified = false;
-        s.u();
-      }
-      if (confirm('Are you sure you want to send this group notification?'))
-      {
-        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupNotify', Request: {id: s.group.id, notification: s.notification.v}});
-        let error = {};
-        if (c.wsResponse(response, error))
+        if (s.bNotified)
         {
-          s.bNotified = true;
+          s.bNotified = false;
           s.u();
         }
-        else
+        if (confirm('Are you sure you want to send this group notification?'))
         {
-          c.pushErrorMessage(error.message);
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupNotify', Request: {id: s.group.id, notification: s.notification.v}});
+          let error = {};
+          if (c.wsResponse(response, error))
+          {
+            s.bNotified = true;
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
     };
@@ -427,7 +433,7 @@ export default
       {
         if (!c.isDefined(s.group.servers) || s.group.servers == null)
         {
-          s.info.v = 'Retrieving serverss...';
+          s.info.v = 'Retrieving servers...';
           let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByGroupID', Request: {group_id: s.group.id}});
           let error = {};
           s.info.v = null;
@@ -511,7 +517,7 @@ export default
   <div c-model="info" class="text-warning"></div>
   <nav class="container navbar navbar-expand-lg navbar-dark bg-dark bg-gradient">
     <div class="container-fluid">
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#appnavigationbar" aria-controls="appnavigationbar" aria-expanded="false", aria-label="Toggle navigation">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#appnavigationbar" aria-controls="appnavigationbar" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="appnavigationbar">
@@ -589,7 +595,7 @@ export default
   <div class="table-responsive">
     <table class="table table-condensed table-striped">
       <tr>
-        <th>Application</td>
+        <th>Application</th>
       </tr>
       {{#each group.applications}}
       <tr style="{{style}}">
