@@ -33,377 +33,322 @@ export default
     });
     // ]]]
     // [[[ addAccount()
-    s.addAccount = () =>
+    s.addAccount = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationAccountAdd', Request: c.simplify(s.account)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationAccountAdd', Request: c.simplify(s.account)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.accounts = null;
-          s.showForm('Accounts');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.accounts = null;
+        s.showForm('Accounts');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addApplication()
-    s.addApplication = () =>
+    s.addApplication = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationAdd', Request: c.simplify(s.d.application)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationAdd', Request: c.simplify(s.d.application)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          document.location.href = '#/Applications/?application=' + encodeURIComponent(s.d.application.name.v);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        document.location.href = '#/Applications/?application=' + encodeURIComponent(s.d.application.name.v);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addContact()
-    s.addContact = () =>
+    s.addContact = async () =>
     {
       s.contact.application_id = s.application.id;
-      let request = {Interface: 'central', 'Function': 'applicationUserAdd', Request: c.simplify(s.contact)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationUserAdd', Request: c.simplify(s.contact)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.contacts = null;
-          s.showForm('Contacts');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.contacts = null;
+        s.showForm('Contacts');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addDepend()
-    s.addDepend = () =>
+    s.addDepend = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationDependAdd', Request: {application_id: s.application.id, dependant_id: s.depend.v.id}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationDependAdd', Request: {application_id: s.application.id, dependant_id: s.depend.v.id}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.depends = null;
-          s.application.dependents = null;
-          s.showForm('Depend');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.depends = null;
+        s.application.dependents = null;
+        s.showForm('Depend');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addGroup()
-    s.addGroup = () =>
+    s.addGroup = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationGroupAdd', Request: {application_id: s.application.id, group_id: s.group.v.id}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationGroupAdd', Request: {application_id: s.application.id, group_id: s.group.v.id}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.groups = null;
-          s.showForm('Groups');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.groups = null;
+        s.showForm('Groups');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addIssue()
-    s.addIssue = () =>
+    s.addIssue = async () =>
     {
       s.info.v = 'Adding issue...';
-      let request = {Interface: 'central', 'Function': 'applicationIssueAdd', Request: {application_id: s.application.id, application_name: s.application.name, summary: s.issue.summary.v, due_date: s.issue.due_date.v, priority: s.issue.priority.v, assigned_userid: s.issue.assigned_userid.v, comments: s.issue.comments.v}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueAdd', Request: {application_id: s.application.id, application_name: s.application.name, summary: s.issue.summary.v, due_date: s.issue.due_date.v, priority: s.issue.priority.v, assigned_userid: s.issue.assigned_userid.v, comments: s.issue.comments.v}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.issues = null;
-          s.info.v = 'Redirecting...';
-          s.issue.comments = null;
-          s.application.issue = null;
-          document.location.href = '#/Applications/' + s.application.id + '/Issues/' + response.Response.id;
-          s.showForm('Issues');
-        }
-        else
-        {
-          s.info.v = null;
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.issues = null;
+        s.info.v = 'Redirecting...';
+        s.issue.comments = null;
+        s.application.issue = null;
+        document.location.href = '#/Applications/' + s.application.id + '/Issues/' + response.Response.id;
+        s.showForm('Issues');
+      }
+      else
+      {
+        s.info.v = null;
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addIssueComment()
-    s.addIssueComment = (strAction, nIssueID, nApplicationID) =>
+    s.addIssueComment = async (strAction, nIssueID, nApplicationID) =>
     {
       s.info.v = 'Adding comment...';
-      let request = {Interface: 'central', 'Function': 'applicationIssueCommentAdd', Request: {issue_id: nIssueID, comments: s.issue.comments.v, action: strAction, application_id: nApplicationID}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueCommentAdd', Request: {issue_id: nIssueID, comments: s.issue.comments.v, action: strAction, application_id: nApplicationID}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
+        s.issue.comments = null;
+        s.info.v = 'Redirecting...';
+        s.application.issue = null;
+        if (strAction == 'close')
         {
-          s.issue.comments = null;
-          s.info.v = 'Redirecting...';
           s.application.issue = null;
-          if (strAction == 'close')
-          {
-            s.application.issue = null;
-          }
-          document.location.href = '#/Applications/' + nApplicationID + '/Issues/' + nIssueID;
-          s.showForm('Issues');
         }
-        else
-        {
-          s.info.v = null;
-          c.pushErrorMessage(error.message);
-        }
-      });
+        document.location.href = '#/Applications/' + nApplicationID + '/Issues/' + nIssueID;
+        s.showForm('Issues');
+      }
+      else
+      {
+        s.info.v = null;
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addRepo()
-    s.addRepo = () =>
+    s.addRepo = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationRepoAdd', Request: c.simplify(s.repo)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationRepoAdd', Request: c.simplify(s.repo)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.repos = null;
-          s.showForm('Repositories');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.repos = null;
+        s.showForm('Repositories');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addServer()
-    s.addServer = () =>
+    s.addServer = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationServerAdd', Request: {application_id: s.application.id, server_id: s.server.v.id}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationServerAdd', Request: {application_id: s.application.id, server_id: s.server.v.id}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.servers = null;
-          s.showForm('Servers');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.servers = null;
+        s.showForm('Servers');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addServerDetail()
-    s.addServerDetail = () =>
+    s.addServerDetail = async () =>
     {
       s.modalServerInfo.v = 'Adding server detail...';
-      let request = {Interface: 'central', 'Function': 'applicationServerDetailAdd', Request: c.simplify(s.serverDetail)};
-      request.Request.application_server_id = s.modalServer.id;
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationServerDetailAdd', Request: {...c.simplify(s.serverDetail), application_server_id: s.modalServer.id}});
+      let error = {};
+      s.modalServerInfo.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.modalServerInfo.v = null;
-        if (c.wsResponse(response, error))
-        {
-          s.serverDetails(s.modalServer.id);
-          s.monitorUpdate();
-        }
-        else
-        {
-          s.modalServerMessage.v = error.message;
-        }
-      });
+        s.serverDetails(s.modalServer.id);
+        s.monitorUpdate();
+      }
+      else
+      {
+        s.modalServerMessage.v = error.message;
+      }
     };
     // ]]]
     // [[[ editAccount()
-    s.editAccount = (nIndex) =>
+    s.editAccount = async (nIndex) =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationAccountEdit', Request: c.simplify(s.application.accounts[nIndex])};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationAccountEdit', Request: c.simplify(s.application.accounts[nIndex])});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.accounts = null;
-          s.showForm('Accounts');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.accounts = null;
+        s.showForm('Accounts');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editApplication()
-    s.editApplication = () =>
+    s.editApplication = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationEdit', Request: c.simplify(s.application)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationEdit', Request: c.simplify(s.application)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application = null;
-          s.loadApplication();
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application = null;
+        s.loadApplication();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editContact()
-    s.editContact = (nIndex) =>
+    s.editContact = async (nIndex) =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationUserEdit', Request: c.simplify(s.application.contacts[nIndex])};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationUserEdit', Request: c.simplify(s.application.contacts[nIndex])});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.contacts = null;
-          s.showForm('Contacts');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.contacts = null;
+        s.showForm('Contacts');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editIssue()
-    s.editIssue = (bOpen) =>
+    s.editIssue = async (bOpen) =>
     {
       if (c.isDefined(bOpen) && bOpen)
       {
         s.application.issue.close_date = null;
       }
-      let request = {Interface: 'central', 'Function': 'applicationIssueEdit', Request: c.simplify(s.application.issue)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueEdit', Request: c.simplify(s.application.issue)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
+        if (c.isDefined(s.application.issue.transfer) && c.isDefined(s.application.issue.transfer.v) && c.isDefined(s.application.issue.transfer.v.id) && s.application.issue.transfer.v.id != s.application.id)
         {
-          if (c.isDefined(s.application.issue.transfer) && c.isDefined(s.application.issue.transfer.v) && c.isDefined(s.application.issue.transfer.v.id) && s.application.issue.transfer.v.id != s.application.id)
+          s.info.v = 'Emailing issue...';
+          let res = await c.wsRequest('radial', {Interface: 'central', 'Function':  'applicationIssueEmail', Request: {id: s.application.issue.id, action: 'transfer', application_id: s.application.id}});
+          s.info.v = null;
+          let err = {};
+          if (c.wsResponse(res, err))
           {
-            s.info.v = 'Emailing issue...';
-            let request = {Interface: 'central', 'Function':  'applicationIssueEmail', Request: {id: s.application.issue.id, action: 'transfer', application_id: s.application.id}};
-            c.wsRequest('radial', request).then((response) =>
-            {
-              s.info.v = null;
-              let error = {};
-              if (c.wsResponse(response, error))
-              {
-                s.info.v = 'Transfering issue...';
-                document.location.href = '/central/#/Applications/?application=' + encodeURIComponent(s.application.issue.transfer.v.name) + '&form=Issues&issue_id=' + s.application.issue.id;
-              }
-              else
-              {
-                c.pushErrorMessage(error.message);
-              }
-            });
+            s.info.v = 'Transfering issue...';
+            document.location.href = '/central/#/Applications/?application=' + encodeURIComponent(s.application.issue.transfer.v.name) + '&form=Issues&issue_id=' + s.application.issue.id;
           }
           else
           {
-            s.info.v = null;
-            s.application.issue = null;
-            s.showForm('Issues');
+            c.pushErrorMessage(err.message);
           }
         }
         else
         {
-          c.pushErrorMessage(error.message);
+          s.info.v = null;
+          s.application.issue = null;
+          s.showForm('Issues');
         }
-      });
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editIssueComment()
-    s.editIssueComment = (nIndex) =>
+    s.editIssueComment = async (nIndex) =>
     {
       s.info.v = 'Updating issue...';
-      let request = {Interface: 'central', 'Function': 'applicationIssueCommentEdit', Request: c.simplify(s.application.issue.comments[nIndex])};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssueCommentEdit', Request: c.simplify(s.application.issue.comments[nIndex])});
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
-        {
-          s.application.issue.comments[nIndex].bEdit = false;
-          s.application.issue.comments[nIndex] = c.simplify(s.application.issue.comments[nIndex]);
-          s.u();
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.issue.comments[nIndex].bEdit = false;
+        s.application.issue.comments[nIndex] = c.simplify(s.application.issue.comments[nIndex]);
+        s.u();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editRepo()
-    s.editRepo = (nIndex) =>
+    s.editRepo = async (nIndex) =>
     {
-      let request = {Interface: 'central', 'Function': 'applicationRepoEdit', Request: c.simplify(s.application.repos[nIndex])};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationRepoEdit', Request: c.simplify(s.application.repos[nIndex])});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.application.repos = null;
-          s.showForm('Repositories');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.application.repos = null;
+        s.showForm('Repositories');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editServerDetail()
-    s.editServerDetail = (nIndex) =>
+    s.editServerDetail = async (nIndex) =>
     {
       s.modalServerInfo.v = 'Updating server detail...';
-      let request = {Interface: 'central', 'Function': 'applicationServerDetailEdit', Request: c.simplify(s.modalServer.details[nIndex])};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationServerDetailEdit', Request: c.simplify(s.modalServer.details[nIndex])});
+      let error = {};
+      s.modalServerInfo.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.modalServerInfo.v = null;
-        if (c.wsResponse(response, error))
-        {
-          s.serverDetails(s.modalServer.id);
-          s.monitorUpdate();
-        }
-        else
-        {
-          s.modalServerMessage.v = error.message;
-        }
-      });
+        s.serverDetails(s.modalServer.id);
+        s.monitorUpdate();
+      }
+      else
+      {
+        s.modalServerMessage.v = error.message;
+      }
     };
     // ]]]
     // [[[ initForms()
@@ -429,9 +374,9 @@ export default
     };
     // ]]]
     // [[[ loadApplication()
-    s.loadApplication = () =>
+    s.loadApplication = async () =>
     {
-      s.preLoad();
+      await s.preLoad();
       if (c.isParam(nav, 'id') || c.isParam(nav, 'application'))
       {
         let strForm = ((c.isParam(nav, 'form'))?c.getParam(nav, 'form'):'General');
@@ -452,54 +397,49 @@ export default
           {
             request.Request.name = c.getParam(nav, 'application');
           }
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', request);
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            let strForm = response.Request.form;
+            s.application = response.Response;
+            s.application.bDeveloper = c.isGlobalAdmin();
+            s.application.bLocalAdmin = c.isLocalAdmin(s.application.name);
+            s.showForm(strForm);
+            if (c.isValid())
             {
-              let strForm = response.Request.form;
-              s.application = response.Response;
-              s.application.bDeveloper = c.isGlobalAdmin();
-              s.application.bLocalAdmin = c.isLocalAdmin(s.application.name);
-              s.showForm(strForm);
-              if (c.isValid())
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'isApplicationDeveloper', Request: {id: s.application.id, form: strForm}});
+              let err = {};
+              if (c.wsResponse(res, err))
               {
-                let request = {Interface: 'central', 'Function': 'isApplicationDeveloper', Request: {id: s.application.id, form: strForm}};
-                c.wsRequest('radial', request).then((response) =>
-                {
-                  let error = {};
-                  if (c.wsResponse(response, error))
-                  {
-                    let strForm = response.Request.form;
-                    s.application.bDeveloper = true;
-                    s.application.bLocalAdmin = true;
-                  }
-                  if (s.application.bDeveloper)
-                  {
-                    s.application.forms.Accounts = {value: 'Accounts', icon: 'wallet2', active: null};
-                    s.application.forms_order.splice(1, 0, 'Accounts');
-                    s.showForm(strForm);
-                  }
-                });
-                s.application.forms.Notify = {value: 'Notify', icon: 'send', active: null};
-                s.application.forms_order.splice(5, 0, 'Notify');
+                let strForm = res.Request.form;
+                s.application.bDeveloper = true;
+                s.application.bLocalAdmin = true;
+              }
+              if (s.application.bDeveloper)
+              {
+                s.application.forms.Accounts = {value: 'Accounts', icon: 'wallet2', active: null};
+                s.application.forms_order.splice(1, 0, 'Accounts');
                 s.showForm(strForm);
               }
+              s.application.forms.Notify = {value: 'Notify', icon: 'send', active: null};
+              s.application.forms_order.splice(5, 0, 'Notify');
+              s.showForm(strForm);
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+          }
+          else
+          {
+            c.pushErrorMessage(err.message);
+          }
         }
       }
     };
     // ]]]
     // [[[ loadApplications()
-    s.loadApplications = () =>
+    s.loadApplications = async () =>
     {
-      s.preLoad();
+      await s.preLoad();
       if (s.list)
       {
         if (c.isParam(nav, 'letter'))
@@ -519,28 +459,26 @@ export default
         {
           request.Request.letter = s.letter;
         }
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', request);
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          s.info.v = null;
-          if (c.wsResponse(response, error))
+          let appList = [];
+          s.applications = response.Response;
+          for (let i = 0; i < s.applications.length; i++)
           {
-            let appList = [];
-            s.applications = response.Response;
-            for (let i = 0; i < s.applications.length; i++)
+            if (s.applications[i].retirement_date)
             {
-              if (s.applications[i].retirement_date)
-              {
-                s.applications[i].style = 'opacity:0.4;filter:alpha(opacity=40);';
-              }
+              s.applications[i].style = 'opacity:0.4;filter:alpha(opacity=40);';
             }
-            s.u();
           }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -615,16 +553,16 @@ export default
     };
     // ]]]
     // [[[ preLoad()
-    s.preLoad = () =>
+    s.preLoad = async () =>
     {
-      // [[[ get contact types
+      let tasks = [];
       if (!c.isDefined(s.contact_types))
       {
         s.contact_types = [{type: 'Primary Developer'}, {type: 'Backup Developer'}, {type: 'Primary Contact'}, {type: 'Contact'}];
         for (let i = 0; i < s.contact_types.length; i++)
         {
           let request = {Interface: 'central', 'Function': 'contactType', Request: {type: s.contact_types[i].type, i: i}};
-          c.wsRequest('radial', request).then((response) =>
+          tasks.push(c.wsRequest('radial', {Interface: 'central', 'Function': 'contactType', Request: {type: s.contact_types[i].type, i: i}}).then((response) =>
           {
             let error = {};
             if (c.wsResponse(response, error))
@@ -636,288 +574,193 @@ export default
             {
               c.pushErrorMessage(error.message);
             }
-          });
+          }));
         }
       }
-      // ]]]
-      // [[[ get login types
-      if (!c.isDefined(s.login_types))
+      let lookups = [{key: 'login_types', fn: 'loginTypes'}, {key: 'menu_accesses', fn: 'menuAccesses'}, {key: 'notify_priorities', fn: 'notifyPriorities'}, {key: 'package_types', fn: 'packageTypes'}, {key: 'repos', fn: 'repos'}];
+      for (let {key, fn} of lookups)
       {
-        s.login_types = [];
-        let request = {Interface: 'central', 'Function': 'loginTypes', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
+        if (!c.isDefined(s[key]))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
+          s[key] = [];
+          tasks.push(c.wsRequest('radial', {Interface: 'central', 'Function': fn, Request: {}}).then((response) =>
           {
-            s.login_types = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+            let error = {};
+            if (c.wsResponse(response, error))
+            {
+              s.login_types = response.Response;
+            }
+            else
+            {
+              c.pushErrorMessage(error.message);
+            }
+          }));
+        }
       }
-      // ]]]
-      // [[[ get menu accesses
-      if (!c.isDefined(s.menu_accesses))
+      if (tasks.length > 0)
       {
-        s.menu_accesses = [];
-        let request = {Interface: 'central', 'Function': 'menuAccesses', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.menu_accesses = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+        await Promise.all(tasks);
       }
-      // ]]]
-      // [[[ get notify priorities
-      if (!c.isDefined(s.notify_priorities))
-      {
-        s.notify_priorities = [];
-        let request = {Interface: 'central', 'Function': 'notifyPriorities', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.notify_priorities = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
-      }
-      // ]]]
-      // [[[ get package types
-      if (!c.isDefined(s.package_types))
-      {
-        s.package_types = [];
-        let request = {Interface: 'central', 'Function': 'packageTypes', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.package_types = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
-      }
-      // ]]]
-      // [[[ get repos
-      if (!c.isDefined(s.repos))
-      {
-        s.repos = [];
-        let request = {Interface: 'central', 'Function': 'repos', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.repos = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
-      }
-      // ]]]
     };
     // ]]]
     // [[[ removeAccount()
-    s.removeAccount = (nID) =>
+    s.removeAccount = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this application account?'))
       {
-        let request = {Interface: 'central', 'Function': 'applicationAccountRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationAccountRemove', Request: {id: nID}})
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.application.accounts = null;
-            s.showForm('Accounts');
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.application.accounts = null;
+          s.showForm('Accounts');
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeApplication()
-    s.removeApplication = () =>
+    s.removeApplication = async () =>
     {
       if (confirm('Are you sure you want to remove this application?'))
       {
-        let request = {Interface: 'central', 'Function': 'applicationRemove', Request: {id: s.application.id}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationRemove', Request: {id: s.application.id}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.application = null;
-            document.location.href = '#/Applications';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.application = null;
+          document.location.href = '#/Applications';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeContact()
-    s.removeContact = (nID) =>
+    s.removeContact = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this application contact?'))
       {
-        let request = {Interface: 'central', 'Function': 'applicationUserRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationUserRemove', Request: {id: nID}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.application.contacts  = null;
-            s.showForm('Contacts');
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.application.contacts  = null;
+          s.showForm('Contacts');
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeDepend()
-    s.removeDepend = (nID) =>
+    s.removeDepend = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this application depend?'))
       {
-        let request = {Interface: 'central', 'Function': 'applicationDependRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationDependRemove', Request: {id: nID}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.application.depends  = null;
-            s.application.dependents  = null;
-            s.showForm('Depend');
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.application.depends  = null;
+          s.application.dependents  = null;
+          s.showForm('Depend');
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeGroup()
-    s.removeGroup = (nID) =>
+    s.removeGroup = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this application group?'))
       {
-        let request = {Interface: 'central', 'Function': 'applicationGroupRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationGroupRemove', Request: {id: nID}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.application.groups = null;
-            s.showForm('Groups');
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.application.groups = null;
+          s.showForm('Groups');
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeRepo()
-    s.removeRepo = (nID) =>
+    s.removeRepo = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this application repository?'))
       {
-        let request = {Interface: 'central', 'Function': 'applicationRepoRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationRepoRemove', Request: {id: nID}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.application.repos = null;
-            s.showForm('Repositories');
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.application.repos = null;
+          s.showForm('Repositories');
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeServer()
-    s.removeServer = (nID) =>
+    s.removeServer = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this application server?'))
       {
-        let request = {Interface: 'central', 'Function': 'applicationServerRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationServerRemove', Request: {id: nID}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.application.servers = null;
-            s.showForm('Servers');
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.application.servers = null;
+          s.showForm('Servers');
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeServerDetail()
-    s.removeServerDetail = (nID) =>
+    s.removeServerDetail = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this application server detail?'))
       {
         s.modalServerInfo.v = 'Removing server detail...';
         let request = {Interface: 'central', 'Function': 'applicationServerDetailRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationServerDetailRemove', Request: {id: nID}});
+        let error = {};
+        s.modalServerInfo.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          s.modalServerInfo.v = null;
-          if (c.wsResponse(response, error))
-          {
-            s.serverDetails(s.modalServer.id);
-            s.monitorUpdate();
-          }
-          else
-          {
-            s.modalServerMessage.v = error.message;
-          }
-        });
+          s.serverDetails(s.modalServer.id);
+          s.monitorUpdate();
+        }
+        else
+        {
+          s.modalServerMessage.v = error.message;
+        }
       }
     };
     // ]]]
     // [[[ sendNotification()
-    s.sendNotification = () =>
+    s.sendNotification = async () =>
     {
       if (s.bNotified)
       {
@@ -926,25 +769,22 @@ export default
       }
       if (confirm('Are you sure you want to send this application notification?'))
       {
-        let request = {Interface: 'central', 'Function': 'applicationNotify', Request: {id: s.application.id, notification: s.notification.v}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationNotify', Request: {id: s.application.id, notification: s.notification.v}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.bNotified = true;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.bNotified = true;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ serverDetails()
-    s.serverDetails = (nID) =>
+    s.serverDetails = async (nID) =>
     {
       s.modalServer = null;
       for (let i = 0; i < s.application.servers.length; i++)
@@ -955,25 +795,22 @@ export default
         }
       }
       s.modalServerInfo.v = 'Retrieving server details...';
-      let request = {Interface: 'central', 'Function': 'applicationServerDetails', Request: {application_server_id: nID}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationServerDetails', Request: {application_server_id: nID}});
+      let error = {};
+      s.modalServerInfo.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.modalServerInfo.v = null;
-        if (c.wsResponse(response, error))
-        {
-          s.modalServer.details = response.Response;
-          c.loadModal('Applications', 'serverModal', true);
-        }
-        else
-        {
-          s.modalServerMessage.v = error.message;
-        }
-      });
+        s.modalServer.details = response.Response;
+        c.loadModal('Applications', 'serverModal', true);
+      }
+      else
+      {
+        s.modalServerMessage.v = error.message;
+      }
     };
     // ]]]
     // [[[ showForm()
-    s.showForm = (strForm) =>
+    s.showForm = async (strForm) =>
     {
       s.info.v = null;
       s.initForms();
@@ -1037,56 +874,49 @@ export default
             s.application.accounts = [];
             s.u();
             s.info.v = 'Retrieving accounts...';
-            let request = {Interface: 'central', 'Function': 'applicationAccountsByApplicationID', Request: {application_id: s.application.id}};
-            c.wsRequest('radial', request).then((response) =>
+            let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationAccountsByApplicationID', Request: {application_id: s.application.id}});
+            let error = {};
+            s.info.v = null;
+            if (c.wsResponse(response, error))
             {
-              let error = {};
-              s.info.v = null;
-              if (c.wsResponse(response, error))
+              for (let i = 0; i < response.Response.length; i++)
               {
-                for (let i = 0; i < response.Response.length; i++)
+                s.application.accounts.push(response.Response[i]);
+              }
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'accountTypes', Request: {}});
+              let err = {};
+              if (c.wsResponse(res, err))
+              {
+                s.account.types = res.Response;
+                s.account.type = s.account.types[0];
+                for (let i = 0; i < s.application.accounts.length; i++)
                 {
-                  s.application.accounts.push(response.Response[i]);
-                }
-                let request = {Interface: 'central', 'Function': 'accountTypes', Request: {}};
-                c.wsRequest('radial', request).then((response) =>
-                {
-                  let error = {};
-                  if (c.wsResponse(response, error))
+                  for (let j = 0; j < a.m_noyes.length; j++)
                   {
-                    s.account.types = response.Response;
-                    s.account.type = s.account.types[0];
-                    for (let i = 0; i < s.application.accounts.length; i++)
+                    if (s.application.accounts[i].encrypt.value == a.m_noyes[j].value)
                     {
-                      for (let j = 0; j < a.m_noyes.length; j++)
-                      {
-                        if (s.application.accounts[i].encrypt.value == a.m_noyes[j].value)
-                        {
-                          s.application.accounts[i].encrypt = a.m_noyes[j];
-                        }
-                      }
-                      for (let j = 0; j < s.account.types.length; j++)
-                      {
-                        if (s.application.accounts[i].type.id == s.account.types[j].id)
-                        {
-                          s.application.accounts[i].type = s.account.types[j];
-                        }
-                      }
+                      s.application.accounts[i].encrypt = a.m_noyes[j];
                     }
-                    s.u();
                   }
-                  else
+                  for (let j = 0; j < s.account.types.length; j++)
                   {
-                    c.pushErrorMessage(error.message);
+                    if (s.application.accounts[i].type.id == s.account.types[j].id)
+                    {
+                      s.application.accounts[i].type = s.account.types[j];
+                    }
                   }
-                });
-                s.u();
+                }
               }
               else
               {
-                c.pushErrorMessage(error.message);
+                c.pushErrorMessage(err.message);
               }
-            });
+              s.u();
+            }
+            else
+            {
+              c.pushErrorMessage(error.message);
+            }
           }
         }
         else
@@ -1105,46 +935,43 @@ export default
           s.application.contacts = [];
           s.u();
           s.info.v = 'Retrieving contacts...';
-          let request = {Interface: 'central', 'Function': 'applicationUsersByApplicationID', Request: {application_id: s.application.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationUsersByApplicationID', Request: {application_id: s.application.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            for (let i = 0; i < response.Response.length; i++)
             {
-              for (let i = 0; i < response.Response.length; i++)
+              for (let j = 0; j < s.contact_types.length; j++)
               {
-                for (let j = 0; j < s.contact_types.length; j++)
+                if (response.Response[i].type.type == s.contact_types[j].type)
                 {
-                  if (response.Response[i].type.type == s.contact_types[j].type)
-                  {
-                    response.Response[i].type = s.contact_types[j];
-                  }
+                  response.Response[i].type = s.contact_types[j];
                 }
-                for (let j = 0; j < a.m_noyes.length; j++)
-                {
-                  if (response.Response[i].admin.value == a.m_noyes[j].value)
-                  {
-                    response.Response[i].admin = a.m_noyes[j];
-                  }
-                  if (response.Response[i].locked.value == a.m_noyes[j].value)
-                  {
-                    response.Response[i].locked = a.m_noyes[j];
-                  }
-                  if (response.Response[i].notify.value == a.m_noyes[j].value)
-                  {
-                    response.Response[i].notify = a.m_noyes[j];
-                  }
-                }
-                s.application.contacts.push(response.Response[i]);
               }
-              s.u();
+              for (let j = 0; j < a.m_noyes.length; j++)
+              {
+                if (response.Response[i].admin.value == a.m_noyes[j].value)
+                {
+                  response.Response[i].admin = a.m_noyes[j];
+                }
+                if (response.Response[i].locked.value == a.m_noyes[j].value)
+                {
+                  response.Response[i].locked = a.m_noyes[j];
+                }
+                if (response.Response[i].notify.value == a.m_noyes[j].value)
+                {
+                  response.Response[i].notify = a.m_noyes[j];
+                }
+              }
+              s.application.contacts.push(response.Response[i]);
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -1154,39 +981,32 @@ export default
         if (!c.isDefined(s.application.depends) || s.application.depends == null || !c.isDefined(s.application.dependents) || s.application.dependents == null)
         {
           s.info.v = 'Retrieving dependents...';
-          let request = {Interface: 'central', 'Function': 'dependentsByApplicationID', Request: {application_id: s.application.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'dependentsByApplicationID', Request: {application_id: s.application.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            s.application.depends = response.Response.depends;
+            s.application.dependents = response.Response.dependents;
+            if (s.application.bDeveloper)
             {
-              s.application.depends = response.Response.depends;
-              s.application.dependents = response.Response.dependents;
-              if (s.application.bDeveloper)
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applications', Request: {dependable: 1}});
+              let err = {};
+              if (c.wsResponse(res, err))
               {
-                let request = {Interface: 'central', 'Function': 'applications', Request: {dependable: 1}};
-                c.wsRequest('radial', request).then((response) =>
-                {
-                  let error = {};
-                  if (c.wsResponse(response, error))
-                  {
-                    s.dependApplications = response.Response;
-                    s.u();
-                  }
-                  else
-                  {
-                    c.pushErrorMessage(error.message);
-                  }
-                });
+                s.dependApplications = res.Response;
               }
-              s.u();
+              else
+              {
+                c.pushErrorMessage(err.message);
+              }
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -1196,39 +1016,32 @@ export default
         if (!c.isDefined(s.application.groups) || s.application.groups == null)
         {
           s.info.v = 'Retrieving groups...';
-          let request = {Interface: 'central', 'Function': 'groupsByApplicationID', Request: {application_id: s.application.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupsByApplicationID', Request: {application_id: s.application.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            s.application.groups = response.Response;
+            if (s.application.bDeveloper)
             {
-              s.application.groups = response.Response;
-              if (s.application.bDeveloper)
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groups', Request: {}});
+              let err = {};
+              if (c.wsResponse(res, err))
               {
-                let request = {Interface: 'central', 'Function': 'groups', Request: {}};
-                c.wsRequest('radial', request).then((response) =>
-                {
-                  let error = {};
-                  if (c.wsResponse(response, error))
-                  {
-                    s.groups = response.Response;
-                    s.group = s.groups[0];
-                    s.u();
-                  }
-                  else
-                  {
-                    c.pushErrorMessage(error.message);
-                  }
-                });
+                s.groups = res.Response;
+                s.group = s.groups[0];
               }
-              s.u();
+              else
+              {
+                c.pushErrorMessage(err.message);
+              }
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -1246,58 +1059,51 @@ export default
           {
             s.application.issue = null;
             s.info.v = 'Retrieving issue...';
-            let request = {Interface: 'central', 'Function': 'applicationIssue', Request: {id: c.getParam(nav, 'issue_id'), comments: 1}};
-            c.wsRequest('radial', request).then((response) =>
+            let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssue', Request: {id: c.getParam(nav, 'issue_id'), comments: 1}});
+            let error = {};
+            s.info.v = null;
+            if (c.wsResponse(response, error))
             {
-              let error = {};
-              s.info.v = null;
-              if (c.wsResponse(response, error))
+              s.application.issue = response.Response;
+              if (s.application.issue.assigned && s.application.issue.assigned.userid)
               {
-                s.application.issue = response.Response;
-                if (s.application.issue.assigned && s.application.issue.assigned.userid)
+                s.application.issue.assigned_userid = s.application.issue.assigned.userid;
+              }
+              if (c.isValid() && s.application.issue.close_date == '')
+              {
+                s.application.issue.bIsValidOpen = true;
+              }
+              if (s.application.bDeveloper)
+              {
+                if (s.application.issue.close_date == '')
                 {
-                  s.application.issue.assigned_userid = s.application.issue.assigned.userid;
+                  s.application.issue.bDeveloperOpen = true;
                 }
-                if (c.isValid() && s.application.issue.close_date == '')
+                s.applications = null;
+                let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applications', Request: {}});
+                let err = {};
+                if (c.wsResponse(res, err))
                 {
-                  s.application.issue.bIsValidOpen = true;
-                }
-                if (s.application.bDeveloper)
-                {
-                  if (s.application.issue.close_date == '')
+                  s.applications = res.Response;
+                  for (let i = 0; i < s.applications.length; i++)
                   {
-                    s.application.issue.bDeveloperOpen = true;
+                    if (s.applications[i].id == s.application.id)
+                    {
+                      s.application.issue.transfer = s.applications[i];
+                    }
                   }
-                  s.applications = null;
-                  let request = {Interface: 'central', 'Function': 'applications', Request: {}};
-                  c.wsRequest('radial', request).then((response) =>
-                  {
-                    let error = {};
-                    if (c.wsResponse(response, error))
-                    {
-                      s.applications = response.Response;
-                      for (let i = 0; i < s.applications.length; i++)
-                      {
-                        if (s.applications[i].id == s.application.id)
-                        {
-                          s.application.issue.transfer = s.applications[i];
-                        }
-                      }
-                      s.u();
-                    }
-                    else
-                    {
-                      c.pushErrorMessage(error.message);
-                    }
-                  });
                 }
-                s.u();
+                else
+                {
+                  c.pushErrorMessage(err.message);
+                }
               }
-              else
-              {
-                c.pushErrorMessage(error.message);
-              }
-            });
+              s.u();
+            }
+            else
+            {
+              c.pushErrorMessage(error.message);
+            }
           }
         }
         else
@@ -1311,21 +1117,18 @@ export default
           if (!c.isDefined(s.application.issues) || s.application.issues == null)
           {
             s.info.v = 'Retrieving issues...';
-            let request = {Interface: 'central', 'Function': 'applicationIssuesByApplicationID', Request: {application_id: s.application.id, comments: 1, open: s.onlyOpenIssues}};
-            c.wsRequest('radial', request).then((response) =>
+            let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssuesByApplicationID', Request: {application_id: s.application.id, comments: 1, open: s.onlyOpenIssues}});
+            let error = {};
+            s.info.v = null;
+            if (c.wsResponse(response, error))
             {
-              let error = {};
-              s.info.v = null;
-              if (c.wsResponse(response, error))
-              {
-                s.application.issues = response.Response;
-                s.u();
-              }
-              else
-              {
-                c.pushErrorMessage(error.message);
-              }
-            });
+              s.application.issues = response.Response;
+              s.u();
+            }
+            else
+            {
+              c.pushErrorMessage(error.message);
+            }
           }
         }
         s.u();
@@ -1346,28 +1149,25 @@ export default
           s.application.repos = [];
           s.u();
           s.info.v = 'Retrieving repositories...';
-          let request = {Interface: 'central', 'Function': 'applicationReposByApplicationID', Request: {application_id: s.application.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationReposByApplicationID', Request: {application_id: s.application.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            s.application.repos = response.Response;
+            for (let i = 0; i < s.application.repos.length; i++)
             {
-              s.application.repos = response.Response;
-              for (let i = 0; i < s.application.repos.length; i++)
+              if (s.application.repos[i].pattern != '')
               {
-                if (s.application.repos[i].pattern != '')
-                {
-                  s.application.repos[i].website = s.application.repos[i].pattern.replace('[IDENTIFIER]', s.application.repos[i].identifier);
-                }
+                s.application.repos[i].website = s.application.repos[i].pattern.replace('[IDENTIFIER]', s.application.repos[i].identifier);
               }
-              s.u();
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -1377,94 +1177,24 @@ export default
         if (!c.isDefined(s.application.servers) || s.application.servers == null)
         {
           s.info.v = 'Retrieving servers...';
-          let request = {Interface: 'central', 'Function': 'serversByApplicationID', Request: {application_id: s.application.id}};
-          c.wsRequest('radial', request).then((response) =>
-          {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
-            {
-              s.application.servers = response.Response;
-              if (s.application.bDeveloper)
-              {
-                let request = {Interface: 'central', 'Function': 'servers', Request: {}};
-                c.wsRequest('radial', request).then((response) =>
-                {
-                  let error = {};
-                  if (c.wsResponse(response, error))
-                  {
-                    s.servers = response.Response;
-                    s.server = s.servers[0];
-                    s.u();
-                  }
-                  else
-                  {
-                    c.pushErrorMessage(error.message);
-                  }
-                });
-              }
-              s.u();
-            }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
-        }
-      }
-      // ]]]
-      s.u();
-    };
-    // ]]]
-    // [[[ monitorStatus()
-    s.monitorStatus = () =>
-    {
-      if (s.application && s.application.id)
-      {
-        let request = {Interface: 'central', 'Function': 'serverDetailsByApplicationID', Request: {application_id: s.application.id}};
-        c.wsRequest('radial', request).then((response) =>
-        {
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByApplicationID', Request: {application_id: s.application.id}});
           let error = {};
+          s.info.v = null;
           if (c.wsResponse(response, error))
           {
-            if (response.Response)
+            s.application.servers = response.Response;
+            if (s.application.bDeveloper)
             {
-              s.application.monitor = [];
-              for (let i = 0; i < response.Response.length; i++)
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'servers', Request: {}});
+              let err = {};
+              if (c.wsResponse(res, err))
               {
-                if (response.Response[i].daemon)
-                {
-                  s.application.monitor.push({Daemon: response.Response[i].daemon, Server: response.Response[i].name, ServerID: response.Response[i].server_id});
-                  let request = {Interface: 'central', 'Function': 'monitorProcess', Request: {server: response.Response[i].name, process: response.Response[i].daemon, server_id: response.Response[i].server_id}};
-                  c.wsRequest('radial', request).then((response) =>
-                  {
-                    let error = {};
-                    if (c.wsResponse(response, error))
-                    {
-                      let nIndex = -1;
-                      for (let i = 0; i < s.application.monitor.length; i++)
-                      {
-                        if (s.application.monitor[i].ServerID == response.Request.server_id && s.application.monitor[i].Daemon == response.Request.process)
-                        {
-                          nIndex = i;
-                        }
-                      }
-                      if (nIndex != -1)
-                      {
-                        let info = response.Response;
-                        info.ServerID = response.Request.server_id;
-                        info.Server = response.Request.server;
-                        info.Daemon = response.Request.process;
-                        s.application.monitor[nIndex] = info;
-                        s.u();
-                      }
-                    }
-                    else
-                    {
-                      c.pushErrorMessage(error.message);
-                    }
-                  });
-                }
+                s.servers = res.Response;
+                s.server = s.servers[0];
+              }
+              else
+              {
+                c.pushErrorMessage(err.message);
               }
             }
             s.u();
@@ -1473,21 +1203,64 @@ export default
           {
             c.pushErrorMessage(error.message);
           }
-        });
+        }
+      }
+      // ]]]
+      s.u();
+    };
+    // ]]]
+    // [[[ monitorStatus()
+    s.monitorStatus = async () =>
+    {
+      if (s.application && s.application.id)
+      {
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverDetailsByApplicationID', Request: {application_id: s.application.id}});
+        let error = {};
+        if (c.wsResponse(response, error))
+        {
+          if (response.Response)
+          {
+            let daemons = response.Response.filter((item) => item.daemon);
+            s.application.monitor = daemons.map((item) => ({Daemon: item.daemon, Server: item.name, ServerID: item.server_id}));
+            await Promise.all(daemons.map(async (item, index) =>
+            {
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorProcess', Request: {server: item.name, process: item.daemon, server_id: item.server_id}});
+              let err = {}
+              if (c.wsResponse(res, err))
+              {
+                if (s.application && s.application.monitor && s.application.monitor[index])
+                {
+                  let info = res.Response;
+                  info.ServerID = item.server_id;
+                  info.Server = item.name;
+                  info.Daemon = item.daemon;
+                  s.application.monitor[index] = info;
+                }
+              }
+              else
+              {
+                c.pushErrorMessage(err.message);
+              }
+            }));
+          }
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ monitorUpdate()
-    s.monitorUpdate = () =>
+    s.monitorUpdate = async () =>
     {
-      c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorUpdate', Request: {}}).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorUpdate', Request: {}});
+      let error = {};
+      if (!c.wsResponse(response, error))
       {
-        let error = {};
-        if (!c.wsResponse(response, error))
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ toggleClosedIssues()
@@ -1518,7 +1291,7 @@ export default
     {
       s.info.v = null;
       s.loadApplications();
-    });
+    }, 'Applications');
     // ]]]
   },
   // ]]]
