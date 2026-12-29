@@ -48,11 +48,10 @@ export default
     };
     // ]]]
     // [[[ loadApplications()
-    s.loadApplications = () =>
+    s.loadApplications = async () =>
     {
       s.info.v = 'Retrieving applications...';
-      let request = {Interface: 'database', Database: 'central_r', Query: 'select distinct b.id, b.name from statistic a, application b where a.application_id = b.id order by b.name'};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select distinct b.id, b.name from statistic a, application b where a.application_id = b.id order by b.name'});
       {
         let error = {};
         s.info.v = null;
@@ -76,7 +75,7 @@ export default
     };
     // ]]]
     // [[[ loadStatistics()
-    s.loadStatistics = () =>
+    s.loadStatistics = async () =>
     {
       let strQuery = 'select a.date, '+((s.unique.v == 'yes')?'count(a.count)':'sum(a.count)')+' count';
       if (s.display.v != '-- All --')
@@ -128,25 +127,23 @@ export default
       }
       s.info.v = 'Retrieving statistics...';
       let request = {Interface: 'database', Database: 'central_r', Query: strQuery};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', request);
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
+        s.statistics = response.Response;
+        s.total = 0;
+        for (let i = 0; i < s.statistics.length; i++)
         {
-          s.statistics = response.Response;
-          s.total = 0;
-          for (let i = 0; i < s.statistics.length; i++)
-          {
-            s.total += parseInt(s.statistics[i].count);
-          }
-          s.u();
+          s.total += parseInt(s.statistics[i].count);
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.u();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ main
@@ -172,7 +169,7 @@ export default
     {
       s.info.v = null;
       s.loadApplications();
-    });
+    }, 'ApplicationsStatistics');
     c.attachEvent('render', (data) =>
     {
       if (data.detail.name == 'ApplicationsStatistics')
@@ -224,7 +221,7 @@ export default
           s.chart = new Chart(ctx, {type: 'line', data: d});
         }
       }
-    });
+    }, 'ApplicationsStatistics');
     // ]]]
   },
   // ]]]
