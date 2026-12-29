@@ -17,7 +17,6 @@ export default
     {
       a: a,
       c: c,
-      bInit: false,
       bMain: false,
       histories: {},
       history: [],
@@ -197,30 +196,80 @@ export default
     // [[[ init()
     s.init = async () =>
     {
-      if (!s.bInit)
+      c.attachEvent('commonWsMessage_'+c.application, (data) =>
       {
-        s.bInit = true;
-        c.attachEvent('commonWsMessage_'+c.application, (data) =>
+        if (c.isDefined(data.detail) && c.isDefined(data.detail.Action) && c.isDefined(data.detail.User))
         {
-          if (c.isDefined(data.detail) && c.isDefined(data.detail.Action) && c.isDefined(data.detail.User))
+          // [[[ chat
+          if (data.detail.Action == 'chat' && c.isDefined(data.detail.Message))
           {
-            // [[[ chat
-            if (data.detail.Action == 'chat' && c.isDefined(data.detail.Message))
+            let bFound = false;
+            if (!s.users[data.detail.User])
             {
-              let bFound = false;
+              s.users[data.detail.User] = {icon: '&#x0001F4A1;', sessions: [], unread: 0};
+            }
+            s.users[data.detail.User].connected = true;
+            if (c.isDefined(s.users[data.detail.User].FirstName))
+            {
+              data.detail.FirstName = s.users[data.detail.User].FirstName;
+            }
+            if (c.isDefined(s.users[data.detail.User].LastName))
+            {
+              data.detail.LastName = s.users[data.detail.User].LastName;
+            }
+            if (c.isDefined(data.detail.FirstName))
+            {
+              s.users[data.detail.User].FirstName = data.detail.FirstName;
+            }
+            if (c.isDefined(data.detail.LastName))
+            {
+              s.users[data.detail.User].LastName = data.detail.LastName;
+            }
+            s.sort();
+            for (let i = 0; !bFound && i < s.users[data.detail.User].sessions.length; i++)
+            {
+              if (s.users[data.detail.User].sessions[i] == data.detail.wsRequestID)
+              {
+                bFound = true;
+              }
+            }
+            if (!bFound)
+            {
+              s.users[data.detail.User].sessions.push(data.detail.wsRequestID);
+            }
+            if (s.user.v != data.detail.User)
+            {
+              s.users[data.detail.User].unread++;
+            }
+            if (!s.histories[data.detail.User])
+            {
+              s.histories[data.detail.User] = [];
+            }
+            data.detail.Message = s.convert(data.detail.Message);
+            s.histories[data.detail.User].push(data.detail);
+            while (s.histories[data.detail.User].length > 50)
+            {
+              s.histories[data.detail.User].shift();
+            }
+            s.u();
+            let elHistory = document.getElementById('radial_history');
+            if (elHistory)
+            {
+              elHistory.scrollTop = elHistory.scrollHeight;
+            }
+            document.getElementById('radial_message')?.focus();
+          }
+          // ]]]
+          // [[[ connect
+          else if (data.detail.Action == 'connect')
+          {
+            if (c.getUserID() != data.detail.User)
+            {
               if (!s.users[data.detail.User])
               {
                 s.users[data.detail.User] = {icon: '&#x0001F4A1;', sessions: [], unread: 0};
               }
               s.users[data.detail.User].connected = true;
-              if (c.isDefined(s.users[data.detail.User].FirstName))
-              {
-                data.detail.FirstName = s.users[data.detail.User].FirstName;
-              }
-              if (c.isDefined(s.users[data.detail.User].LastName))
-              {
-                data.detail.LasName = s.users[data.detail.User].LastName;
-              }
               if (c.isDefined(data.detail.FirstName))
               {
                 s.users[data.detail.User].FirstName = data.detail.FirstName;
@@ -230,30 +279,28 @@ export default
                 s.users[data.detail.User].LastName = data.detail.LastName;
               }
               s.sort();
-              for (let i = 0; !bFound && i < s.users[data.detail.User].sessions.length; i++)
+              s.users[data.detail.User].sessions.push(data.detail.wsRequestID);
+              s.u();
+            }
+          }
+          // ]]]
+          // [[[ disconnect
+          else if (data.detail.Action == 'disconnect')
+          {
+            if (c.getUserID() != data.detail.User && s.users[data.detail.User])
+            {
+              let sessions = [];
+              for (let i = 0; i < s.users[data.detail.User].sessions.length; i++)
               {
-                if (s.users[data.detail.User].sessions[i] == data.detail.wsRequestID)
+                if (s.users[data.detail.User].sessions[i] != data.detail.wsRequestID)
                 {
-                  bFound = true;
+                  sessions.push(s.users[data.detail.User].sessions[i]);
                 }
               }
-              if (!bFound)
+              s.users[data.detail.User].sessions = sessions;
+              if (sessions.length == 0)
               {
-                s.users[data.detail.User].sessions.push(data.detail.wsRequestID);
-              }
-              if (s.user.v != data.detail.User)
-              {
-                s.users[data.detail.User].unread++;
-              }
-              if (!s.histories[data.detail.User])
-              {
-                s.histories[data.detail.User] = [];
-              }
-              data.detail.Message = s.convert(data.detail.Message);
-              s.histories[data.detail.User].push(data.detail);
-              while (s.histories[data.detail.User].length > 50)
-              {
-                s.histories[data.detail.User].shift();
+                s.users[data.detail.User].connected = false;
               }
               s.u();
               let elHistory = document.getElementById('radial_history');
@@ -263,66 +310,10 @@ export default
               }
               document.getElementById('radial_message')?.focus();
             }
-            // ]]]
-            // [[[ connect
-            else if (data.detail.Action == 'connect')
-            {
-              if (c.getUserID() != data.detail.User)
-              {
-                if (!s.users[data.detail.User])
-                {
-                  s.users[data.detail.User] = {icon: '&#x0001F4A1;', sessions: [], unread: 0};
-                }
-                s.users[data.detail.User].connected = true;
-                if (c.isDefined(data.detail.FirstName))
-                {
-                  s.users[data.detail.User].FirstName = data.detail.FirstName;
-                }
-                if (c.isDefined(data.detail.LastName))
-                {
-                  s.users[data.detail.User].LastName = data.detail.LastName;
-                }
-                s.sort();
-                s.users[data.detail.User].sessions.push(data.detail.wsRequestID);
-                s.u();
-              }
-            }
-            // ]]]
-            // [[[ disconnect
-            else if (data.detail.Action == 'disconnect')
-            {
-              if (c.getUserID() != data.detail.User && s.users[data.detail.User])
-              {
-                let sessions = [];
-                for (let i = 0; i < s.users[data.detail.User].sessions.length; i++)
-                {
-                  if (s.users[data.detail.User].sessions[i] != data.detail.wsRequestID)
-                  {
-                    sessions.push(s.users[data.detail.User].sessions[i]);
-                  }
-                }
-                if (sessions.length > 0)
-                {
-                  s.users[data.detail.User].sessions = null;
-                  s.users[data.detail.User].sessions = sessions;
-                }
-                else
-                {
-                  s.users[data.detail.User].connected = false;
-                }
-                s.u();
-                let elHistory = document.getElementById('radial_history');
-                if (elHistory)
-                {
-                  elHistory.scrollTop = elHistory.scrollHeight;
-                }
-                document.getElementById('radial_message')?.focus();
-              }
-            }
-            // ]]]
           }
-        });
-      }
+          // ]]]
+        }
+      }, 'Chat');
       s.users = null;
       s.users = {'radial_bot': {connected: true, FirstName: 'Radial', icon: '&#x0001F916;', sessions: [], unread: 0}};
       let response = await c.wsRequest(c.m_strAuthProtocol, {Interface: 'live', 'Function': 'list', Request: {Scope: 'all'}});
