@@ -28,48 +28,38 @@ export default
     // [[[ load()
     s.load = async () =>
     {
-      let resApplications = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applications', Request: {count: 1}});
+      let [resApplications, resGroups, resServers, resUsers, resCentralMonitor, resHomeUsefulTools] = await Promise.all([c.wsRequest('radial', {Interface: 'central', 'Function': 'applications', Request: {count: 1}}), c.wsRequest('radial', {Interface: 'central', 'Function': 'groups', Request: {count: 1}}), c.wsRequest('radial', {Interface: 'central', 'Function': 'servers', Request: {count: 1}}), c.wsRequest('radial', {Interface: 'central', 'Function': 'users', Request: {count: 1}}), c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {name: 'Central Monitor'}}), c.wsRequest('radial', {Interface: 'central', 'Function': 'homeUsefulTools'}) ]);
       let errApplications = {};
-      if (c.wsResponse(resApplications, errApplications))
+      if (c.wsResponse(resApplications, errApplications) && resApplications.Response?.length > 0)
       {
         s.numApplications = resApplications.Response[0].num;
-        s.u()
       }
-      let resGroups = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groups', Request: {count: 1}});
       let errGroups = {};
-      if (c.wsResponse(resGroups, errGroups))
+      if (c.wsResponse(resGroups, errGroups) && resGroups.Response?.length > 0)
       {
         s.numGroups = resGroups.Response[0].num;
-        s.u();
       }
-      let resServers = await c.wsRequest('radial', {Interface: 'central', 'Function': 'servers', Request: {count: 1}});
       let errServers = {};
-      if (c.wsResponse(resServers, errServers))
+      if (c.wsResponse(resServers, errServers) && resServers.Response?.length > 0)
       {
         s.numServers = resServers.Response[0].num;
-        s.u();
       }
-      let resUsers = await c.wsRequest('radial', {Interface: 'central', 'Function': 'users', Request: {count: 1}});
       let errUsers = {};
-      if (c.wsResponse(resUsers, errUsers))
+      if (c.wsResponse(resUsers, errUsers) && resUsers.Response?.length > 0)
       {
         s.numUsers = resUsers.Response[0].num;
-        s.u();
       }
-      let resCentralMonitor = await c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {name: 'Central Monitor'}});
       let errCentralMonitor = {};
       if (c.wsResponse(resCentralMonitor, errCentralMonitor))
       {
         s.centralMonitor = resCentralMonitor.Response;
-        s.u();
       }
-      let resHomeUsefulTools = await c.wsRequest('radial', {Interface: 'central', 'Function': 'homeUsefulTools'});
       let errHomeUsefulTools = {};
       if (c.wsResponse(resHomeUsefulTools, errHomeUsefulTools))
       {
         s.usefulTools = resHomeUsefulTools.Response;
-        s.u();
       }
+      s.u();
     };
     // ]]]
     // [[[ main
