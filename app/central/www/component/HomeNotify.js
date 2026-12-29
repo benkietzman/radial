@@ -233,48 +233,40 @@ export default
       {
         if (s.type.v)
         {
-          if (s.notification.v)
+          if (s[s.type.v]?.v?.id)
           {
-            s.info.v = 'Sending notification...';
-            s.notified.v = null;
-            let request = {Interface: 'central', 'Function': s.type.v + 'Notify', Request: {}};
-            if (s.type.v == 'application')
+            if (s.notification.v)
             {
-              request.Request.id = s.application.v.id;
-            }
-            else if (s.type.v == 'group')
-            {
-              request.Request.id = s.group.v.id;
-            }
-            else if (s.type.v == 'server')
-            {
-              request.Request.id = s.server.v.id;
-            }
-            else if (s.type.v == 'user')
-            {
-              request.Request.id = s.user.v.id;
-            }
-            request.Request.notification = s.notification.v;
-            let response = await c.wsRequest('radial', request);
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
-            {
-              s.notified.v = 'Notification has been sent.';
+              s.info.v = 'Sending notification...';
+              s.notified.v = null;
+              let request = {Interface: 'central', 'Function': s.type.v + 'Notify', Request: {}};
+              request.Request.id = s[s.type.v].v.id;
+              request.Request.notification = s.notification.v;
+              let response = await c.wsRequest('radial', request);
+              let error = {};
+              s.info.v = null;
+              if (c.wsResponse(response, error))
+              {
+                s.notified.v = 'Notification has been sent.';
+              }
+              else
+              {
+                c.pushErrorMessage(error.message);
+              }
             }
             else
             {
-              c.pushErrorMessage(error.message);
+              c.pushErrorMessage('Please provide the notification.');
             }
           }
           else
           {
-            alert('Please provide the notification.');
+            c.pushErrorMessage('Please select a valid Type.');
           }
         }
         else
         {
-          alert('Please select a Type.');
+          c.pushErrorMessage('Please select a Type.');
         }
       }
       else
