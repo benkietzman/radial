@@ -29,30 +29,27 @@ export default
     });
     // ]]]
     // [[[ connect()
-    s.connect = () =>
+    s.connect = async () =>
     {
       if (s.server.v)
       {
         if (s.port.v)
         {
           s.screen.v = '';
-          let request = {Interface: 'terminal', 'Function': 'connect', Request: {Server: s.server.v, Port: s.port.v, Wait: true}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'connect', Request: {Server: s.server.v, Port: s.port.v, Wait: true}});
+          let error = {};
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            if (c.wsResponse(response, error))
+            if (c.isDefined(response.Response) && c.isDefined(response.Response.Session))
             {
-              if (c.isDefined(response.Response) && c.isDefined(response.Response.Session))
-              {
-                s.strSession = response.Response.Session;
-              }
-              s.process(response);
+              s.strSession = response.Response.Session;
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.process(response);
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
         else
         {
@@ -66,20 +63,17 @@ export default
     };
     // ]]]
     // [[[ disconnect()
-    s.disconnect = () =>
+    s.disconnect = async () =>
     {
       s.screen.v = '';
-      let request = {Interface: 'terminal', 'Function': 'disconnect', Request: {Session: s.strSession}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'disconnect', Request: {Session: s.strSession}});
+      let error = {};
+      if (!c.wsResponse(response, error))
       {
-        let error = {};
-        if (!c.wsResponse(response, error))
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.strSession = null;
-        s.u();
-      });
+        c.pushErrorMessage(error.message);
+      }
+      s.strSession = null;
+      s.u();
     };
     // ]]]
     // [[[ process()
@@ -113,7 +107,7 @@ export default
     };
     // ]]]
     // [[[ send()
-    s.send = () =>
+    s.send = async () =>
     {
       let code = window.event.keyCode;
       let key = window.event.key;
@@ -141,162 +135,135 @@ export default
         {
           strFunction = 'down';
         }
-        let request = {Interface: 'terminal', 'Function': strFunction, Request: {Session: s.strSession, Wait: s.useWait.v}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': strFunction, Request: {Session: s.strSession, Wait: s.useWait.v}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.process(response);
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.process(response);
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else if (key.length == 1)
       {
-        let request = {Interface: 'terminal', 'Function': 'send', Request: {Session: s.strSession, Data: key, Wait: s.useWait.v}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'send', Request: {Session: s.strSession, Data: key, Wait: s.useWait.v}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.process(response);
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.process(response);
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ sendEnter()
-    s.sendEnter = () =>
+    s.sendEnter = async () =>
     {
-      let request = {Interface: 'terminal', 'Function': 'enter', Request: {Session: s.strSession, Wait: true}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'enter', Request: {Session: s.strSession, Wait: true}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.process(response);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.process(response);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ sendEscape()
-    s.sendEscape = () =>
+    s.sendEscape = async () =>
     {
-      let request = {Interface: 'terminal', 'Function': 'escape', Request: {Session: s.strSession, Wait: true}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'escape', Request: {Session: s.strSession, Wait: true}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.process(response);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.process(response);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ sendFunction()
-    s.sendFunction = (nValue) =>
+    s.sendFunction = async (nValue) =>
     {
-      let request = {Interface: 'terminal', 'Function': 'function', Request: {Session: s.strSession, Data: nValue, Wait: true}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'function', Request: {Session: s.strSession, Data: nValue, Wait: true}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.process(response);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.process(response);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ sendKeypadEnter()
-    s.sendKeypadEnter = () =>
+    s.sendKeypadEnter = async () =>
     {
-      let request = {Interface: 'terminal', 'Function': 'keypadEnter', Request: {Session: s.strSession, Wait: true}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'keypadEnter', Request: {Session: s.strSession, Wait: true}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.process(response);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.process(response);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ sendShiftFunction()
-    s.sendShiftFunction = (nValue) =>
+    s.sendShiftFunction = async (nValue) =>
     {
-      let request = {Interface: 'terminal', 'Function': 'shiftFunction', Request: {Session: s.strSession, Data: nValue, Wait: true}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'shiftFunction', Request: {Session: s.strSession, Data: nValue, Wait: true}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.process(response);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.process(response);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ sendTab()
-    s.sendTab = () =>
+    s.sendTab = async () =>
     {
-      let request = {Interface: 'terminal', 'Function': 'tab', Request: {Session: s.strSession, Wait: true}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'tab', Request: {Session: s.strSession, Wait: true}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.process(response);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.process(response);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ wait()
-    s.wait = () =>
+    s.wait = async () =>
     {
-      let request = {Interface: 'terminal', 'Function': 'wait', Request: {Session: s.strSession, Wait: true}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'wait', Request: {Session: s.strSession, Wait: true}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.process(response);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.process(response);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ main
