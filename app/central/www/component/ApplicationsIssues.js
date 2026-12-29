@@ -26,94 +26,89 @@ export default
     });
     // ]]]
     // [[[ loadIssue()
-    s.loadIssue = (nID) =>
+    s.loadIssue = async (nID) =>
     {
       s.info.v = 'Retrieving issue...';
       let request = {Interface: 'central', 'Function': 'applicationIssue', Request: {id: nID}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssue', Request: {id: nID}});
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
-        {
-          document.location.href = '#/Applications/' + response.Response.application_id + '/Issues/' + nID;
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        document.location.href = '#/Applications/' + response.Response.application_id + '/Issues/' + nID;
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ loadIssues()
-    s.loadIssues = () =>
+    s.loadIssues = async () =>
     {
       s.info.v = 'Retrieving issues...';
-      let request = {Interface: 'central', 'Function': 'applicationIssues', Request: {display: s.display.v, open: s.open, open_date_start: s.open_date_start.v, open_date_end: s.open_date_end.v, close_date_start: s.close_date_start.v, close_date_end: s.close_date_end.v}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationIssues', Request: {display: s.display.v, open: s.open, open_date_start: s.open_date_start.v, open_date_end: s.open_date_end.v, close_date_start: s.close_date_start.v, close_date_end: s.close_date_end.v}});
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
+        s.issues = response.Response;
+        for (let i = 0; i < s.issues.length; i++)
         {
-          s.issues = response.Response;
-          for (let i = 0; i < s.issues.length; i++)
+          let request = {Interface: 'central', 'Function': 'application', Request: {id: s.issues[i].application_id, i: i}};
+          c.wsRequest('radial', request).then((response) =>
           {
-            let request = {Interface: 'central', 'Function': 'application', Request: {id: s.issues[i].application_id, i: i}};
-            c.wsRequest('radial', request).then((response) =>
+            let error = {};
+            s.info.v = null;
+            if (c.wsResponse(response, error))
             {
-              let error = {};
-              s.info.v = null;
-              if (c.wsResponse(response, error))
+              let i = response.Request.i;
+              s.issues[i].application = response.Response;
+              let request = {Interface: 'central', 'Function': 'applicationUsersByApplicationID', Request: {application_id: s.issues[i].application_id, 'Primary Developer': 1, 'Backup Developer': 1, 'Primary Contact': 1, i: i}};
+              c.wsRequest('radial', request).then((response) =>
               {
-                let i = response.Request.i;
-                s.issues[i].application = response.Response;
-                let request = {Interface: 'central', 'Function': 'applicationUsersByApplicationID', Request: {application_id: s.issues[i].application_id, 'Primary Developer': 1, 'Backup Developer': 1, 'Primary Contact': 1, i: i}};
-                c.wsRequest('radial', request).then((response) =>
+                let error = {};
+                if (c.wsResponse(response, error))
                 {
-                  let error = {};
-                  if (c.wsResponse(response, error))
-                  {
-                    let i = response.Request.i;
-                    s.issues[i].application.contacts = response.Response;
-                    s.u();
-                  }
-                  else
-                  {
-                    c.pushErrorMessage(error.message);
-                  }
-                });
-                s.u();
-              }
-              else
-              {
-                c.pushErrorMessage(error.message);
-              }
-            });
-            request = null;
-            request = {Interface: 'central', 'Function': 'applicationIssueComments', Request: {issue_id: s.issues[i].id, limit: 1, i: i}};
-            c.wsRequest('radial', request).then((response) =>
+                  let i = response.Request.i;
+                  s.issues[i].application.contacts = response.Response;
+                  s.u();
+                }
+                else
+                {
+                  c.pushErrorMessage(error.message);
+                }
+              });
+              s.u();
+            }
+            else
             {
-              let error = {};
-              if (c.wsResponse(response, error))
-              {
-                let i = response.Request.i;
-                s.issues[i].comments = response.Response;
-                s.u();
-              }
-              else
-              {
-                c.pushErrorMessage(error.message);
-              }
-            });
-          }
-          s.u();
+              c.pushErrorMessage(error.message);
+            }
+          });
+          request = null;
+          request = {Interface: 'central', 'Function': 'applicationIssueComments', Request: {issue_id: s.issues[i].id, limit: 1, i: i}};
+          c.wsRequest('radial', request).then((response) =>
+          {
+            let error = {};
+            if (c.wsResponse(response, error))
+            {
+              let i = response.Request.i;
+              s.issues[i].comments = response.Response;
+              s.u();
+            }
+            else
+            {
+              c.pushErrorMessage(error.message);
+            }
+          });
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.u();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ disp()
@@ -169,7 +164,7 @@ export default
       {
         s.loadIssue(c.getParam(nav, 'id'));
       }
-    });
+    }, 'ApplicationsIssues');
     // ]]]
   },
   // ]]]
