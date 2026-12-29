@@ -94,7 +94,7 @@ export default
           {
             s.applications[i].display = true;
           }
-          if (c.isParam(nav, 'id')))
+          if (c.isParam(nav, 'id'))
           {
             let bFound = false; 
             for (let i = 0; !bFound && i < s.applications.length; i++)
@@ -102,7 +102,7 @@ export default
               if (s.applications[i].id == c.getParam(nav, 'id'))
               { 
                 bFound = true;
-                s.selectApplication = s.applications[i].id;
+                s.selectApplication.v = s.applications[i].id;
               }
             }
             if (bFound)
@@ -124,7 +124,7 @@ export default
                 if (s.applications[i].id == res.Response.id)
                 {
                   bFound = true;
-                  s.selectApplication = s.applications[i].id;
+                  s.selectApplication.v = s.applications[i].id;
                 }
               }
               if (bFound)
@@ -193,7 +193,7 @@ export default
           <div class="input-group"><span class="input-group-text">App</span><input type="text" class="form-control" id="narrow" c-model="narrow" c-render placeholder="Narrow"></div>
           <select class="form-control" id="selectApplication" c-model="selectApplication" c-change="loadApplication()" size="2" style="height: 200px;">
             {{#eachFilter ../applications 'name' ../narrow}}
-            <option value="{{./id}}"{{#ifCond ../selectApplication '==' ./id}} selected{{/ifCond}}>{{./name}}</option>
+            <option value="{{./id}}"{{#ifCond ../selectApplication.val '==' ./id}} selected{{/ifCond}}>{{./name}}</option>
             {{/eachFilter}}
           </select>
           {{/if}}
