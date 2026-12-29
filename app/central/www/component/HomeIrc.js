@@ -69,25 +69,32 @@ export default
       {
         if (s.mess.v)
         {
-          let channels = ((s.target.v)?s.target.v.split(',').map((t) => t.trim()).filter(Boolean):[]);
-          let strMessage = '<ETX>08,03 ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ') <ETX> ' + s.mess.v;
-          s.success.v = null;
-          s.info.v = 'Sending chat...';
-          let results = await Promise.all(channels.map((channel) => c.wsRequest('radial', {Interface: 'irc', 'Function': 'chat', Target: channel, Message: strMessage})));
-          s.info.v = null;
-          let bSucceeded = true;
-          for (let response of results)
+          let targets = ((s.target.v)?s.target.v.split(',').map((t) => t.trim()).filter(Boolean):[]);
+          if (targets > 0)
           {
-            let error = {};
-            if (!c.wsResponse(response, error))
+            let strMessage = '<ETX>08,03 ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ') <ETX> ' + s.mess.v;
+            s.success.v = null;
+            s.info.v = 'Sending chat...';
+            let results = await Promise.all(targets.map((target) => c.wsRequest('radial', {Interface: 'irc', 'Function': 'chat', Target: target, Message: strMessage})));
+            s.info.v = null;
+            let bSucceeded = true;
+            for (let response of results)
             {
-              bSucceeded = false;
-              c.pushErrorMessage(error.message);
+              let error = {};
+              if (!c.wsResponse(response, error))
+              {
+                bSucceeded = false;
+                c.pushErrorMessage(error.message);
+              }
+            }
+            if (bSucceeded)
+            {
+              s.success.v = 'Successfully sent chat.';
             }
           }
-          if (bSucceeded)
+          else
           {
-            s.success.v = 'Successfully sent chat.';
+            c.pushErrorMessage('Please provide at least one Target.');
           }
         }
         else
