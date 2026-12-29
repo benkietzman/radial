@@ -561,7 +561,6 @@ export default
         s.contact_types = [{type: 'Primary Developer'}, {type: 'Backup Developer'}, {type: 'Primary Contact'}, {type: 'Contact'}];
         for (let i = 0; i < s.contact_types.length; i++)
         {
-          let request = {Interface: 'central', 'Function': 'contactType', Request: {type: s.contact_types[i].type, i: i}};
           tasks.push(c.wsRequest('radial', {Interface: 'central', 'Function': 'contactType', Request: {type: s.contact_types[i].type, i: i}}).then((response) =>
           {
             let error = {};

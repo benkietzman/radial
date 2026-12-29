@@ -33,79 +33,68 @@ export default
     });
     // ]]]
     // [[[ addGroup()
-    s.addGroup = () =>
+    s.addGroup = async () =>
     {
       let request = {Interface: 'central', 'Function': 'groupAdd', Request: c.simplify(s.d.group)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupAdd', Request: c.simplify(s.d.group)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          document.location.href = '#/Groups/?group=' + encodeURIComponent(s.d.group.name.v);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        document.location.href = '#/Groups/?group=' + encodeURIComponent(s.d.group.name.v);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addContact()
-    s.addContact = () =>
+    s.addContact = async () =>
     {
       s.contact.group_id = s.group.id;
-      let request = {Interface: 'central', 'Function': 'groupUserAdd', Request: c.simplify(s.contact)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = c.wsRequest('radial', {Interface: 'central', 'Function': 'groupUserAdd', Request: c.simplify(s.contact)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.group.contacts = null;
-          s.showForm('Contacts');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.group.contacts = null;
+        s.showForm('Contacts');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editGroup()
-    s.editGroup = () =>
+    s.editGroup = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'groupEdit', Request: c.simplify(s.group)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupEdit', Request: c.simplify(s.group)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.group = null;
-          s.loadGroup();
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.group = null;
+        s.loadGroup();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editContact()
-    s.editContact = (nIndex) =>
+    s.editContact = async (nIndex) =>
     {
-      let request = {Interface: 'central', 'Function': 'groupUserEdit', Request: c.simplify(s.group.contacts[nIndex])};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupUserEdit', Request: c.simplify(s.group.contacts[nIndex])});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.group.contacts = null;
-          s.showForm('Contacts');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.group.contacts = null;
+        s.showForm('Contacts');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ initForms()
@@ -128,7 +117,7 @@ export default
     };
     // ]]]
     // [[[ loadGroup()
-    s.loadGroup = () =>
+    s.loadGroup = async () =>
     {
       s.preLoad();
       if (c.isParam(nav, 'id') || c.isParam(nav, 'group'))
@@ -151,44 +140,39 @@ export default
           {
             request.Request.name = c.getParam(nav, 'group');
           }
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', request);
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            let strForm = response.Request.form;
+            s.group = response.Response;
+            s.group.bOwner = c.isGlobalAdmin();
+            s.showForm(strForm);
+            if (c.isValid())
             {
-              let strForm = response.Request.form;
-              s.group = response.Response;
-              s.group.bOwner = c.isGlobalAdmin();
-              s.showForm(strForm);
-              if (c.isValid())
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'isGroupOwner', Request: {id: s.group.id, form: strForm}});
+              let err = {};
+              if (c.wsResponse(res, err))
               {
-                let request = {Interface: 'central', 'Function': 'isGroupOwner', Request: {id: s.group.id, form: strForm}};
-                c.wsRequest('radial', request).then((response) =>
-                {
-                  let error = {};
-                  if (c.wsResponse(response, error))
-                  {
-                    let strForm = response.Request.form;
-                    s.group.bOwner = true;
-                  }
-                  s.group.forms.Notify = {value: 'Notify', icon: 'send', active: null};
-                  s.group.forms_order.splice(3, 0, 'Notify');
-                  s.showForm(strForm);
-                });
+                let strForm = response.Request.form;
+                s.group.bOwner = true;
               }
+              s.group.forms.Notify = {value: 'Notify', icon: 'send', active: null};
+              s.group.forms_order.splice(3, 0, 'Notify');
+              s.showForm(strForm);
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
     };
     // ]]]
     // [[[ loadGroups()
-    s.loadGroups = () =>
+    s.loadGroups = async () =>
     {
       s.preLoad();
       if (s.list)
@@ -210,21 +194,19 @@ export default
         {
           request.Request.letter = s.letter;
         }
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', request);
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          s.info.v = null;
-          if (c.wsResponse(response, error))
-          {
-            let appList = [];
-            s.groups = response.Response;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          let appList = [];
+          s.groups = response.Response;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -255,16 +237,15 @@ export default
     };
     // ]]]
     // [[[ preLoad()
-    s.preLoad = () =>
+    s.preLoad = async () =>
     {
-      // [[[ get contact types
+      let tasks = [];
       if (!c.isDefined(s.contact_types))
       {
         s.contact_types = [{type: 'Primary Owner'}, {type: 'Backup Owner'}, {type: 'Primary Contact'}, {type: 'Contact'}];
         for (let i = 0; i < s.contact_types.length; i++)
         {
-          let request = {Interface: 'central', 'Function': 'contactType', Request: {type: s.contact_types[i].type, i: i}};
-          c.wsRequest('radial', request).then((response) =>
+          tasks.push(c.wsRequest('radial', {Interface: 'central', 'Function': 'contactType', Request: {type: s.contact_types[i].type, i: i}}).then((response) =>
           {
             let error = {};
             if (c.wsResponse(response, error))
@@ -276,153 +257,55 @@ export default
             {
               c.pushErrorMessage(error.message);
             }
-          });
+          }));
         }
       }
-      // ]]]
-      // [[[ get login types
-      if (!c.isDefined(s.login_types))
+      if (tasks.length > 0)
       {
-        s.login_types = [];
-        let request = {Interface: 'central', 'Function': 'loginTypes', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.login_types = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+        await Promise.all(tasks);
       }
-      // ]]]
-      // [[[ get menu accesses
-      if (!c.isDefined(s.menu_accesses))
-      {
-        s.menu_accesses = [];
-        let request = {Interface: 'central', 'Function': 'menuAccesses', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.menu_accesses = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
-      }
-      // ]]]
-      // [[[ get notify priorities
-      if (!c.isDefined(s.notify_priorities))
-      {
-        s.notify_priorities = [];
-        let request = {Interface: 'central', 'Function': 'notifyPriorities', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.notify_priorities = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
-      }
-      // ]]]
-      // [[[ get package types
-      if (!c.isDefined(s.package_types))
-      {
-        s.package_types = [];
-        let request = {Interface: 'central', 'Function': 'packageTypes', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.package_types = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
-      }
-      // ]]]
-      // [[[ get repos
-      if (!c.isDefined(s.repos))
-      {
-        s.repos = [];
-        let request = {Interface: 'central', 'Function': 'repos', Request: {}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.repos = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
-      }
-      // ]]]
     };
     // ]]]
     // [[[ removeGroup()
-    s.removeGroup = () =>
+    s.removeGroup = async () =>
     {
       if (confirm('Are you sure you want to remove this group?'))
       {
-        let request = {Interface: 'central', 'Function': 'groupRemove', Request: {id: s.group.id}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupRemove', Request: {id: s.group.id}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.group = null;
-            document.location.href = '#/Groups';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.group = null;
+          document.location.href = '#/Groups';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeContact()
-    s.removeContact = (nID) =>
+    s.removeContact = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this group contact?'))
       {
-        let request = {Interface: 'central', 'Function': 'groupUserRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupUserRemove', Request: {id: nID}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.group.contacts  = null;
-            s.showForm('Contacts');
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.group.contacts  = null;
+          s.showForm('Contacts');
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ sendNotification()
-    s.sendNotification = () =>
+    s.sendNotification = async () =>
     {
       if (s.bNotified)
       {
@@ -431,25 +314,22 @@ export default
       }
       if (confirm('Are you sure you want to send this group notification?'))
       {
-        let request = {Interface: 'central', 'Function': 'groupNotify', Request: {id: s.group.id, notification: s.notification.v}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupNotify', Request: {id: s.group.id, notification: s.notification.v}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.bNotified = true;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.bNotified = true;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ showForm()
-    s.showForm = (strForm) =>
+    s.showForm = async (strForm) =>
     {
       s.info.v = null;
       s.initForms();
@@ -473,28 +353,25 @@ export default
         if (!c.isDefined(s.group.applications) || s.group.applications == null)
         {
           s.info.v = 'Retrieving applications...';
-          let request = {Interface: 'central', 'Function': 'applicationsByGroupID', Request: {group_id: s.group.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationsByGroupID', Request: {group_id: s.group.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            s.group.applications = response.Response;
+            for (let i = 0; i < s.group.applications.length; i++)
             {
-              s.group.applications = response.Response;
-              for (let i = 0; i < s.group.applications.length; i++)
+              if (s.group.applications[i].retirement_date)
               {
-                if (s.group.applications[i].retirement_date)
-                {
-                  s.group.applications[i].style = 'opacity:0.4;filter:alpha(opacity=40);';
-                }
+                s.group.applications[i].style = 'opacity:0.4;filter:alpha(opacity=40);';
               }
-              s.u();
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -508,38 +385,35 @@ export default
           s.group.contacts = [];
           s.u();
           s.info.v = 'Retrieving contacts...';
-          let request = {Interface: 'central', 'Function': 'groupUsersByGroupID', Request: {group_id: s.group.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupUsersByGroupID', Request: {group_id: s.group.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            for (let i = 0; i < response.Response.length; i++)
             {
-              for (let i = 0; i < response.Response.length; i++)
+              for (let j = 0; j < s.contact_types.length; j++)
               {
-                for (let j = 0; j < s.contact_types.length; j++)
+                if (response.Response[i].type.type == s.contact_types[j].type)
                 {
-                  if (response.Response[i].type.type == s.contact_types[j].type)
-                  {
-                    response.Response[i].type = s.contact_types[j];
-                  }
+                  response.Response[i].type = s.contact_types[j];
                 }
-                for (let j = 0; j < a.m_noyes.length; j++)
-                {
-                  if (response.Response[i].notify.value == a.m_noyes[j].value)
-                  {
-                    response.Response[i].notify = a.m_noyes[j];
-                  }
-                }
-                s.group.contacts.push(response.Response[i]);
               }
-              s.u();
+              for (let j = 0; j < a.m_noyes.length; j++)
+              {
+                if (response.Response[i].notify.value == a.m_noyes[j].value)
+                {
+                  response.Response[i].notify = a.m_noyes[j];
+                }
+              }
+              s.group.contacts.push(response.Response[i]);
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -554,21 +428,18 @@ export default
         if (!c.isDefined(s.group.servers) || s.group.servers == null)
         {
           s.info.v = 'Retrieving serverss...';
-          let request = {Interface: 'central', 'Function': 'serversByGroupID', Request: {group_id: s.group.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByGroupID', Request: {group_id: s.group.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
-            {
-              s.group.servers = response.Response;
-              s.u();
-            }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.group.servers = response.Response;
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -595,7 +466,7 @@ export default
     {
       s.info.v = null;
       s.loadGroups();
-    });
+    }, 'Groups');
     // ]]]
   },
   // ]]]
