@@ -217,7 +217,7 @@ export default
             s.chart.destroy();
             delete s.chart;
           }
-          if (cts)
+          if (ctx)
           {
             s.chart = new Chart(ctx, {type: 'line', data: d});
           }
