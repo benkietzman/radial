@@ -721,7 +721,7 @@ export default
     {
       s.info.v = null;
       s.loadServers();
-    });
+    }, 'Servers');
     // ]]]
   },
   // ]]]

@@ -189,14 +189,14 @@ export default
     {
       s.info.v = null;
       s.init();
-    });
+    }, 'Status');
     c.attachEvent('commonWsMessage_Central', (data) =>
     {
       if (!s.bDisabled && data.detail && data.detail.Action && data.detail.Action == 'status' && data.detail.Nodes)
       {
         s.org(data.detail);
       }
-    });
+    }, 'Status');
     // ]]]
   },
   // ]]]

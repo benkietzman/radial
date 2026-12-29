@@ -653,7 +653,7 @@ export default
     {
       s.info.v = null;
       s.loadUsers();
-    });
+    }, 'Users');
     // ]]]
   },
   // ]]]
