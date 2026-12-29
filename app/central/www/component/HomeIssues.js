@@ -189,14 +189,12 @@ export default
       {{#isValid}}
       <div class="row">
         <div class="col-md-3" style="padding-top: 10px;">
-          {{#if ../applications}}
           <div class="input-group"><span class="input-group-text">App</span><input type="text" class="form-control" id="narrow" c-model="narrow" c-render placeholder="Narrow"></div>
           <select class="form-control" id="selectApplication" c-model="selectApplication" c-change="loadApplication()" size="2" style="height: 200px;">
             {{#eachFilter ../applications 'name' ../narrow}}
             <option value="{{./id}}"{{#ifCond ../selectApplication.val '==' ./id}} selected{{/ifCond}}>{{./name}}</option>
             {{/eachFilter}}
           </select>
-          {{/if}}
         </div>
         <div class="col-md-9">
           {{#if ../application}}
