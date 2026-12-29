@@ -69,22 +69,25 @@ export default
       {
         if (s.mess.v)
         {
-          let channels = s.target.v.split(',');
-          for (let i = 0; i < channels.length; i++)
+          let targets = ((s.target.v)?s.target.v.split(',').map((t) => t.trim()).filter(Boolean):[]);
+          let strMessage = '<ETX>08,03 ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ') <ETX> ' + s.mess.v;
+          s.success.v = null;
+          s.info.v = 'Sending chat...';
+          let results = await Promise.all(channels.map((channel) => c.wsRequest('radial', {Interface: 'irc', 'Function': 'chat', Target: channel, Message: formattedMessage})));
+          s.info.v = null;
+          let bSucceeded = true;
+          for (let response of results)
           {
-            s.success.v = null;
-            s.info.v = 'Sending chat...';
-            let response = await c.wsRequest('radial', {Interface: 'irc', 'Function': 'chat', Target: channels[i].trim(), Message: '<ETX>08,03 ' + c.getUserFirstName() + ' ' + c.getUserLastName() + ' (' + c.getUserID() + ') <ETX> ' + s.mess.v});
             let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            if (!c.wsResponse(response, error))
             {
-              s.success.v = 'Successfully sent chat.';
-            }
-            else
-            {
+              bSucceeded = false;
               c.pushErrorMessage(error.message);
             }
+          }
+          if (bSucceeded)
+          {
+            s.success.v = 'Successfully sent chat.';
           }
         }
         else
