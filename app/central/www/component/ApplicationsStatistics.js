@@ -32,7 +32,7 @@ export default
     // [[[ disp()
     s.disp = () =>
     {
-      if (s.application.id)
+      if (s.application?.v?.id)
       {
         s.displays = ['-- All --', 'Browsers', 'Operating Systems', 'Robots'];
         if (s.display.v == 'Applications')
@@ -50,28 +50,27 @@ export default
     // [[[ loadApplications()
     s.loadApplications = async () =>
     {
+      s.applications = [];
       s.info.v = 'Retrieving applications...';
       let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select distinct b.id, b.name from statistic a, application b where a.application_id = b.id order by b.name'});
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
-        {
-          s.applications = response.Response;
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.applications.unshift({id: null, name: '-- All --'});
-        s.application.v = s.applications[0];
-        if (s.bLoading)
-        {
-          s.bLoading = false;
-          s.loadStatistics();
-        }
-        s.u();
-      });
+        s.applications = response.Response;
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.applications.unshift({id: null, name: '-- All --'});
+      s.application.v = s.applications[0];
+      if (s.bLoading)
+      {
+        s.bLoading = false;
+        s.loadStatistics();
+      }
+      s.u();
     };
     // ]]]
     // [[[ loadStatistics()
@@ -109,11 +108,11 @@ export default
       }
       if (s.date_start.v)
       {
-        strQuery += ' and a.date >= \''+s.date_start.v+'\'';
+        strQuery += ' and a.date >= \''+c.esc(s.date_start.v)+'\'';
       }
       if (s.date_end.v)
       {
-        strQuery += ' and a.date <= \''+s.date_end.v+'\'';
+        strQuery += ' and a.date <= \''+c.esc(s.date_end.v)+'\'';
       }
       strQuery += ' group by';
       if (s.display.v != '-- All --')
@@ -218,7 +217,10 @@ export default
             s.chart.destroy();
             delete s.chart;
           }
-          s.chart = new Chart(ctx, {type: 'line', data: d});
+          if (cts)
+          {
+            s.chart = new Chart(ctx, {type: 'line', data: d});
+          }
         }
       }
     }, 'ApplicationsStatistics');
@@ -247,7 +249,7 @@ export default
       <div c-model="info" class="text-warning"></div>
       {{#if statistics}}
       <canvas id="chart"></canvas>
-      {{#ifCond showData.val '==' 'yes'}}
+      {{#ifCond showData.v '==' 'yes'}}
       <div class="table-responsive">
         <table class="table table-condensed table-striped">
           <tr>
@@ -263,7 +265,7 @@ export default
           </tr>
           {{/each}}
           <tr>
-            <th>Total</td>
+            <th>Total</th>
             <td></td>
             <td>{{@root.total}}</td>
           </tr>
