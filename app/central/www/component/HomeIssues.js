@@ -202,7 +202,7 @@ export default
           {{#if ../application}}
           {{#if ../issue}}
           <div class="card border border-danger-subtle">
-            <div class="card-header bg-danger fw-bold"">
+            <div class="card-header bg-danger fw-bold">
               {{../application.name}}
             </div>
             <div class="card-body bg-danger-subtle">
