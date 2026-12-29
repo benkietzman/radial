@@ -430,7 +430,7 @@ export default
           }
           else
           {
-            c.pushErrorMessage(err.message);
+            c.pushErrorMessage(error.message);
           }
         }
       }
@@ -588,7 +588,7 @@ export default
             let error = {};
             if (c.wsResponse(response, error))
             {
-              s.login_types = response.Response;
+              s[key] = response.Response;
             }
             else
             {
@@ -769,7 +769,7 @@ export default
       }
       if (confirm('Are you sure you want to send this application notification?'))
       {
-        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationNotify', Request: {id: s.application.id, notification: s.notification.v}});
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationNotify', Request: {id: s.application.id, notification: s.notification.v, notifyDependents: s.notifyDependents.v}});
         let error = {};
         if (c.wsResponse(response, error))
         {
@@ -1774,7 +1774,7 @@ export default
             <tr><th>Close</th><td style="white-space: nowrap;">{{close_date}}</td></tr>
             {{/if}}
             {{#ifCond priority ">=" 1}}
-            <tr><th>Priority</th>{{#ifCond priority "==" 1}}<td>Low</td>{{else ifCond priority "==" 2}}<td class="text-warning">Medium</td>{{else ifCond priority "==" 3}}<td class="test-danger">High</td>{{else ifCond priority ">" 3}}<td><span class="bg-danger">Critical</span></td>{{/ifCond}}</tr>
+            <tr><th>Priority</th>{{#ifCond priority "==" 1}}<td>Low</td>{{else ifCond priority "==" 2}}<td class="text-warning">Medium</td>{{else ifCond priority "==" 3}}<td class="text-danger">High</td>{{else ifCond priority ">" 3}}<td><span class="bg-danger">Critical</span></td>{{/ifCond}}</tr>
             {{/ifCond}}
             {{#if comments}}
             <tr><td colspan="2"><a href="#/Users/{{comments.[0].user_id}}">{{comments.[0].last_name}}, {{comments.[0].first_name}}</a> <small>({{comments.[0].userid}})</small></td></tr>
