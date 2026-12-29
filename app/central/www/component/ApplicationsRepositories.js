@@ -23,9 +23,18 @@ export default
       // ]]]
       a: a,
       c: c,
-      filter: ['identifier', 'name'],
+      filter: ['application', 'identifier', 'name'],
       repos: null
     });
+    // ]]]
+    // [[[ enter()
+    s.enter = (ev) =>
+    {
+      if (ev && ev.key === 'Enter')
+      {
+        s.search();
+      }
+    };
     // ]]]
     // [[[ init()
     s.init = async () =>
@@ -33,7 +42,6 @@ export default
       if (!s.repos)
       {
         s.info.v = 'Retrieving repositories...';
-        let request = {Interface: 'central', 'Function': 'repos'};
         let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'repos'});
         let error = {};
         s.info.v = null;
@@ -54,10 +62,10 @@ export default
     };
     // ]]]
     // [[[ loadApplications()
-    s.loadApplications = () =>
+    s.loadApplications = async () =>
     {
       s.info.v = 'Retrieving applications...';
-      let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select a.id, a.name application, b.identifier, b.name, c.pattern, c.repo from application a, application_repo b, repo c where a.id = b.application_id and b.repo_id = c.id and c.id = \''+c.esc(s.repo.v.id)+'\''+((s.identifier.v != '')?' and lower(b.identifier) = lower(\''+c.esc(s.identifier.v)+'\')':'')+' order by a.name'});
+      let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select a.id, a.name application, b.identifier, b.name, c.pattern, c.repo from application a, application_repo b, repo c where a.id = b.application_id and b.repo_id = c.id and c.id = \''+c.esc(s.repo.v.id)+'\''+((s.identifier.v && s.identifier.v.trim() != '')?' and lower(b.identifier) = lower(\''+c.esc(s.identifier.v)+'\')':'')+' order by a.name'});
       let error = {};
       s.info.v = null;
       if (c.wsResponse(response, error))
@@ -81,7 +89,7 @@ export default
     // [[[ params()
     s.params = () =>
     {
-      if (!s.repo.v)
+      if (!s.repo.v && s.repos && s.repos.length > 0)
       {
         s.repo.v = s.repos[0];
       }
@@ -138,7 +146,7 @@ export default
     <div class="col-md-3">
       <h5 class="page-header">Search Options</h5>
       <div class="input-group"><span class="input-group-text">Repository</span><select c-model="repo" class="form-control" c-json>{{#each repos}}<option value="{{json .}}">{{repo}}</option>{{/each}}</select></div>
-      <div class="input-group"><span class="input-group-text">Identifier</span><input type="text" c-model="identifier" class="form-control"></div>
+      <div class="input-group"><span class="input-group-text">Identifier</span><input type="text" c-model="identifier" class="form-control" c-keyup="enter(event)"></div>
       <button class="btn btn-primary bi bi-search float-end" c-click="search()" title="Search"></button>
     </div>
     <div class="col-md-9 table-responsive">
