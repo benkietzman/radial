@@ -29,53 +29,48 @@ export default
     });
     // ]]]
     // [[[ addPasskey()
-    s.addPasskey = () =>
+    s.addPasskey = async () =>
     {
       s.modalPasskeysInfo.v = 'Retrieving passkey attestation...';
-      let request = {Interface: 'central', 'Function': 'userPasskeyAttestation', Request: {}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userPasskeyAttestation', Request: {}});
+      let error = {};
+      s.modalPasskeysInfo.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.modalPasskeysInfo.v = null;
-        if (c.wsResponse(response, error))
+        s.modalPasskeysInfo.v = 'Creating passkey credentials...';
+        response.Response.publicKey.challenge = c.base64ToBuffer(response.Response.publicKey.challenge);
+        response.Response.publicKey.user.id = c.base64ToBuffer(response.Response.publicKey.user.id);
+        navigator.credentials.create(response.Response)
+        .then(cred =>
         {
-          s.modalPasskeysInfo.v = 'Creating passkey credentials...';
-          response.Response.publicKey.challenge = c.base64ToBuffer(response.Response.publicKey.challenge);
-          response.Response.publicKey.user.id = c.base64ToBuffer(response.Response.publicKey.user.id);
-          navigator.credentials.create(response.Response)
-          .then(cred =>
+          s.modalPasskeysInfo.v = 'Adding passkey...';
+          let request = {Interface: 'central', 'Function': 'userPasskeyAdd', Request: {attestationObject: c.bufferToBase64(cred.response.attestationObject), name: s.passkey.name.v, passkey_id: cred.id, person_id: s.user.id}};
+          let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userPasskeyAdd', Request: {attestationObject: c.bufferToBase64(cred.response.attestationObject), name: s.passkey.name.v, passkey_id: cred.id, person_id: s.user.id}});
+          let err = {};
+          s.modalPasskeysInfo.v = null;
+          if (c.wsResponse(res, err))
           {
-            s.modalPasskeysInfo.v = 'Adding passkey...';
-            let request = {Interface: 'central', 'Function': 'userPasskeyAdd', Request: {attestationObject: c.bufferToBase64(cred.response.attestationObject), name: s.passkey.name.v, passkey_id: cred.id, person_id: s.user.id}};
-            c.wsRequest('radial', request).then((response) =>
-            {
-              let error = {};
-              s.modalPasskeysInfo.v = null;
-              if (c.wsResponse(response, error))
-              {
-                s.passkeys();
-              }
-              else
-              {
-                s.modalPasskeysMessage.v = error.message;
-              }
-            });
-          })
-          .catch(error =>
+            s.passkeys();
+          }
+          else
           {
-            s.modalPasskeysInfo.v = null;
-            s.modalPasskeysMessage.v = error;
-          });
-        }
-        else
+            s.modalPasskeysMessage.v = err.message;
+          }
+        })
+        .catch(error =>
         {
-          s.modalPasskeysMessage.v = error.message;
-        }
-      });
+          s.modalPasskeysInfo.v = null;
+          s.modalPasskeysMessage.v = error;
+        });
+      }
+      else
+      {
+        s.modalPasskeysMessage.v = error.message;
+      }
     };
     // ]]]
     // [[[ addReminder()
-    s.addReminder = () =>
+    s.addReminder = async () =>
     {
       let strSched = s.reminder.sched.v;
       if (s.reminder.cron.v.value == '0' && strSched != '')
@@ -87,40 +82,33 @@ export default
         }
         strSched = Math.floor(new Date(strSched).getTime() / 1000);
       }
-      let request = {Interface: 'central', 'Function': 'userReminderAdd', Request: c.simplify(s.reminder)};
-      request.Request.sched = strSched;
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userReminderAdd', Request: {...c.simplify(s.reminder), sched: strSched}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.reminder = null;
-          s.user.reminders = null;
-          s.showForm('Reminders');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.reminder = null;
+        s.user.reminders = null;
+        s.showForm('Reminders');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addUser()
-    s.addUser = () =>
+    s.addUser = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'userAdd', Request: c.simplify(s.d.user)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = c.wsRequest('radial', {Interface: 'central', 'Function': 'userAdd', Request: c.simplify(s.d.user)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          document.location.href = '#/Users/?userid=' + encodeURIComponent(s.d.user.userid.v);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        document.location.href = '#/Users/?userid=' + encodeURIComponent(s.d.user.userid.v);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ cronUpdate()
@@ -138,27 +126,24 @@ export default
     };
     // ]]]
     // [[[ editPasskey()
-    s.editPasskey = (nIndex) =>
+    s.editPasskey = async (nIndex) =>
     {
       s.modalPasskeysInfo.v = 'Updating server detail...';
-      let request = {Interface: 'central', 'Function': 'userPasskeyEdit', Request: c.simplify(s.modalPasskeys[nIndex])};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userPasskeyEdit', Request: c.simplify(s.modalPasskeys[nIndex])});
+      let error = {};
+      s.modalPasskeysInfo.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.modalPasskeysInfo.v = null;
-        if (c.wsResponse(response, error))
-        {
-          s.passkeys();
-        }
-        else
-        {
-          s.modalPasskeysMessage.v = error.message;
-        }
-      });
+        s.passkeys();
+      }
+      else
+      {
+        s.modalPasskeysMessage.v = error.message;
+      }
     };
     // ]]]
     // [[[ editReminder()
-    s.editReminder = (nIndex) =>
+    s.editReminder = async (nIndex) =>
     {
       let strSched = s.user.reminders[nIndex].sched.v;
       if (s.user.reminders[nIndex].cron.v.value == '0' && strSched != '')
@@ -171,47 +156,40 @@ export default
         strSched = Math.floor(new Date(strSched).getTime() / 1000);
       }
       s.info.v = 'Updating reminder...';
-      let request = {Interface: 'central', 'Function': 'userReminderEdit', Request: c.simplify(s.user.reminders[nIndex])};
-      request.Request.sched = strSched;
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userReminderEdit', Request: {...c.simplify(s.user.reminders[nIndex]), sched: strSched}});
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
-        {
-          s.user.reminders[nIndex].bEdit = false;
-          s.user.reminders = c.simplify(s.user.reminders);
-          s.u();
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.user.reminders[nIndex].bEdit = false;
+        s.user.reminders = c.simplify(s.user.reminders);
+        s.u();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editUser()
-    s.editUser = () =>
+    s.editUser = async () =>
     {
       let user = c.simplify(s.user);
       if (user.password == '')
       {
         delete user.password;
       }
-      let request = {Interface: 'central', 'Function': 'userEdit', Request: user};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userEdit', Request: user});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.user = null;
-          s.loadUser();
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.user = null;
+        s.loadUser();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ initForms()
@@ -234,7 +212,7 @@ export default
     };
     // ]]]
     // [[[ loadUser()
-    s.loadUser = () =>
+    s.loadUser = async () =>
     {
       if (c.isParam(nav, 'id') || c.isParam(nav, 'userid'))
       {
@@ -256,40 +234,38 @@ export default
           {
             request.Request.userid = c.getParam(nav, 'userid');
           }
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', request);
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            let strForm = response.Request.form;
+            s.user = response.Response;
+            s.user.bAdmin = ((c.isGlobalAdmin() || c.getUserID() == s.user.userid)?true:false);
+            s.showForm(strForm);
+            if (s.user.bAdmin)
             {
-              let strForm = response.Request.form;
-              s.user = response.Response;
-              s.user.bAdmin = ((c.isGlobalAdmin() || c.getUserID() == s.user.userid)?true:false);
+              s.user.forms.Reminders = {value: 'Reminders', icon: 'calendar-event', active: null};
+              s.user.forms_order.splice(3, 0, 'Reminders');
               s.showForm(strForm);
-              if (s.user.bAdmin)
-              {
-                s.user.forms.Reminders = {value: 'Reminders', icon: 'calendar-event', active: null};
-                s.user.forms_order.splice(3, 0, 'Reminders');
-                s.showForm(strForm);
-              }
-              if (c.isValid())
-              {
-                s.user.forms.Notify = {value: 'Notify', icon: 'send', active: null};
-                s.user.forms_order.splice(3, 0, 'Notify');
-                s.showForm(strForm);
-              }
             }
-            else
+            if (c.isValid())
             {
-              c.pushErrorMessage(error.message);
+              s.user.forms.Notify = {value: 'Notify', icon: 'send', active: null};
+              s.user.forms_order.splice(3, 0, 'Notify');
+              s.showForm(strForm);
             }
-          });
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
     };
     // ]]]
     // [[[ loadUsers()
-    s.loadUsers = () =>
+    s.loadUsers = async () =>
     {
       if (s.list)
       {
@@ -310,21 +286,19 @@ export default
         {
           request.Request.letter = s.letter;
         }
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', request);
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          s.info.v = null;
-          if (c.wsResponse(response, error))
-          {
-            let appList = [];
-            s.users = response.Response;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          let appList = [];
+          s.users = response.Response;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -333,25 +307,22 @@ export default
     };
     // ]]]
     // [[[ passkeys()
-    s.passkeys = () =>
+    s.passkeys = async () =>
     {   
       s.modalPasskeys = null;
       s.modalPasskeysInfo = 'Retrieving passkeys...';
-      let request = {Interface: 'central', 'Function': 'userPasskeys', Request: {person_id: s.user.id}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userPasskeys', Request: {person_id: s.user.id}});
+      let error = {};
+      s.modalPasskeysInfo = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.modalPasskeysInfo = null;
-        if (c.wsResponse(response, error))
-        {
-          s.modalPasskeys = response.Response;
-          c.loadModal('Users', 'passkeysModal', true);
-        }
-        else
-        {
-          s.modalPasskeysMessage = error.message;
-        }
-      });
+        s.modalPasskeys = response.Response;
+        c.loadModal('Users', 'passkeysModal', true);
+      }
+      else
+      {
+        s.modalPasskeysMessage = error.message;
+      }
     };
     // ]]]
     // [[[ preEditPasskey()
@@ -392,74 +363,65 @@ export default
     };
     // ]]]
     // [[[ removePasskey()
-    s.removePasskey = (nID) =>
+    s.removePasskey = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this user passkey?'))
       {
         s.modalPasskeysInfo.v = 'Removing passkey...';
-        let request = {Interface: 'central', 'Function': 'userPasskeyRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userPasskeyRemove', Request: {id: nID}});
+        let error = {};
+        s.modalPasskeysInfo.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          s.modalPasskeysInfo.v = null;
-          if (c.wsResponse(response, error))
-          {
-            s.passkeys();
-          }
-          else
-          {
-            s.modalPasskeysMessage.v = error.message;
-          }
-        });
+          s.passkeys();
+        }
+        else
+        {
+          s.modalPasskeysMessage.v = error.message;
+        }
       }
     };
     // ]]]
     // [[[ removeReminder()
-    s.removeReminder = (nID) =>
+    s.removeReminder = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this reminder?'))
       {
-        let request = {Interface: 'central', 'Function': 'userReminderRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userReminderRemove', Request: {id: nID}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.user.reminders = null;
-            s.showForm('Reminders');
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.user.reminders = null;
+          s.showForm('Reminders');
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeUser()
-    s.removeUser = () =>
+    s.removeUser = async () =>
     {
       if (confirm('Are you sure you want to remove this user?'))
       {
-        let request = {Interface: 'central', 'Function': 'userRemove', Request: {id: s.user.id}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userRemove', Request: {id: s.user.id}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.user = null;
-            document.location.href = '#/Users';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.user = null;
+          document.location.href = '#/Users';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ sendNotification()
-    s.sendNotification = () =>
+    s.sendNotification = async () =>
     {
       if (s.bNotified)
       {
@@ -468,25 +430,22 @@ export default
       }
       if (confirm('Are you sure you want to send this user notification?'))
       {
-        let request = {Interface: 'central', 'Function': 'userNotify', Request: {id: s.user.id, notification: s.notification.v}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userNotify', Request: {id: s.user.id, notification: s.notification.v}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.bNotified = true;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.bNotified = true;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ showForm()
-    s.showForm = (strForm) =>
+    s.showForm = async (strForm) =>
     {
       s.info.v = null;
       s.initForms();
@@ -518,28 +477,25 @@ export default
         if (!c.isDefined(s.user.applications) || s.user.applications == null)
         {
           s.info.v = 'Retrieving applications...';
-          let request = {Interface: 'central', 'Function': 'applicationsByUserID', Request: {contact_id: s.user.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationsByUserID', Request: {contact_id: s.user.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            s.user.applications = response.Response;
+            for (let i = 0; i < s.user.applications.length; i++)
             {
-              s.user.applications = response.Response;
-              for (let i = 0; i < s.user.applications.length; i++)
+              if (s.user.applications[i].retirement_date)
               {
-                if (s.user.applications[i].retirement_date)
-                {
-                  s.user.applications[i].style = 'opacity:0.4;filter:alpha(opacity=40);';
-                }
+                s.user.applications[i].style = 'opacity:0.4;filter:alpha(opacity=40);';
               }
-              s.u();
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -549,21 +505,18 @@ export default
         if (!c.isDefined(s.user.groups) || s.user.groups == null)
         {
           s.info.v = 'Retrieving groups...';
-          let request = {Interface: 'central', 'Function': 'groupsByUserID', Request: {contact_id: s.user.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupsByUserID', Request: {contact_id: s.user.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
-            {
-              s.user.groups = response.Response;
-              s.u();
-            }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.user.groups = response.Response;
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -578,31 +531,28 @@ export default
         if (!c.isDefined(s.user.reminders) || s.user.reminders == null)
         {
           s.info.v = 'Retrieving reminders...';
-          let request = {Interface: 'central', 'Function': 'userReminders', Request: {person_id: s.user.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userReminders', Request: {person_id: s.user.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            s.user.reminders = response.Response;
+            for (let i = 0; i < s.user.reminders.length; i++)
             {
-              s.user.reminders = response.Response;
-              for (let i = 0; i < s.user.reminders.length; i++)
+              s.user.reminders[i].timestamp = s.user.reminders[i].datetime;
+              if (s.user.reminders[i].cron.value == '0' && s.user.reminders[i].sched != '')
               {
-                s.user.reminders[i].timestamp = s.user.reminders[i].datetime;
-                if (s.user.reminders[i].cron.value == '0' && s.user.reminders[i].sched != '')
-                {
-                  let date = new Date(s.user.reminders[i].sched * 1000);
-                  let pad = n => String(n).padStart(2, "0");
-                  s.user.reminders[i].sched = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-                }
+                let date = new Date(s.user.reminders[i].sched * 1000);
+                let pad = n => String(n).padStart(2, "0");
+                s.user.reminders[i].sched = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
               }
-              s.cronUpdate();
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.cronUpdate();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -612,21 +562,18 @@ export default
         if (!c.isDefined(s.user.servers) || s.user.servers == null)
         {
           s.info.v = 'Retrieving serverss...';
-          let request = {Interface: 'central', 'Function': 'serversByUserID', Request: {contact_id: s.user.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByUserID', Request: {contact_id: s.user.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
-            {
-              s.user.servers = response.Response;
-              s.u();
-            }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.user.servers = response.Response;
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]

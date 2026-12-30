@@ -38,98 +38,83 @@ export default
     });
     // ]]]
     // [[[ addContact()
-    s.addContact = () =>
+    s.addContact = async () =>
     {
       s.contact.server_id = s.server.id;
-      let request = {Interface: 'central', 'Function': 'serverUserAdd', Request: c.simplify(s.contact)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverUserAdd', Request: c.simplify(s.contact)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.server.contacts = null;
-          s.showForm('Contacts');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.server.contacts = null;
+        s.showForm('Contacts');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addGroup()
-    s.addGroup = () =>
+    s.addGroup = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'serverGroupAdd', Request: {server_id: s.server.id, group_id: s.group.v.id}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverGroupAdd', Request: {server_id: s.server.id, group_id: s.group.v.id}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.server.groups = null;
-          s.showForm('Groups');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.server.groups = null;
+        s.showForm('Groups');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ addServer()
-    s.addServer = () =>
+    s.addServer = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'serverAdd', Request: c.simplify(s.d.server)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverAdd', Request: c.simplify(s.d.server)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          document.location.href = '#/Servers/?server=' + encodeURIComponent(s.d.server.name.v);
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        document.location.href = '#/Servers/?server=' + encodeURIComponent(s.d.server.name.v);
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editContact()
-    s.editContact = (nIndex) =>
+    s.editContact = async (nIndex) =>
     {
-      let request = {Interface: 'central', 'Function': 'serverUserEdit', Request: c.simplify(s.server.contacts[nIndex])};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverUserEdit', Request: c.simplify(s.server.contacts[nIndex])});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.server.contacts = null;
-          s.showForm('Contacts');
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.server.contacts = null;
+        s.showForm('Contacts');
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ editServer()
-    s.editServer = () =>
+    s.editServer = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'serverEdit', Request: c.simplify(s.server)};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverEdit', Request: c.simplify(s.server)});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.server = null;
-          s.loadServer();
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        s.server = null;
+        s.loadServer();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ initForms()
@@ -152,7 +137,7 @@ export default
     };
     // ]]]
     // [[[ loadServer()
-    s.loadServer = () =>
+    s.loadServer = async () =>
     {
       if (c.isParam(nav, 'id') || c.isParam(nav, 'server'))
       {
@@ -174,102 +159,86 @@ export default
           {
             request.Request.name = c.getParam(nav, 'server');
           }
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', request);
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            let strForm = response.Request.form;
+            s.server = response.Response;
+            s.server.bAdmin = c.isGlobalAdmin();
+            s.showForm(strForm);
+            if (c.isValid())
             {
-              let strForm = response.Request.form;
-              s.server = response.Response;
-              s.server.bAdmin = c.isGlobalAdmin();
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'isServerAdmin', Request: {id: s.server.id, form: strForm}});
+              let err = {};
+              s.server.forms.Notify = {value: 'Notify', icon: 'send', active: null};
+              s.server.forms_order.splice(6, 0, 'Notify');
+              if (c.wsResponse(res, err))
+              {
+                let strForm = res.Request.form;
+                s.server.bAdmin = true;
+              }
               s.showForm(strForm);
-              if (c.isValid())
+            }
+            let res = await c.wsRequest('radial', {Interface: 'junction', Request: [{Service: 'addrInfo', Server: s.server.name}]});
+            let err = {};
+            if (c.wsResponse(res, err))
+            {
+              s.server.ips = [];
+              if (res.Response[0].IPv6)
               {
-                let request = {Interface: 'central', 'Function': 'isServerAdmin', Request: {id: s.server.id, form: strForm}};
-                c.wsRequest('radial', request).then((response) =>
+                for (let i = 0; i < res.Response[0].IPv6.length; i++)
                 {
-                  let error = {};
-                  s.server.forms.Notify = {value: 'Notify', icon: 'send', active: null};
-                  s.server.forms_order.splice(6, 0, 'Notify');
-                  if (c.wsResponse(response, error))
-                  {
-                    let strForm = response.Request.form;
-                    s.server.bAdmin = true;
-                  }
-                  s.showForm(strForm);
-                });
+                  s.server.ips.push(res.Response[0].IPv6[i]);
+                }
               }
-              let request = {Interface: 'junction', Request: [{Service: 'addrInfo', Server: s.server.name}]};
-              c.wsRequest('radial', request).then((response) =>
+              else if (res.Response[0].IPv4)
               {
-                let error = {};
-                if (c.wsResponse(response, error))
+                for (let i = 0; i < res.Response[0].IPv4.length; i++)
                 {
-                  s.server.ips = [];
-                  if (response.Response[0].IPv6)
-                  {
-                    for (let i = 0; i < response.Response[0].IPv6.length; i++)
-                    {
-                      s.server.ips.push(response.Response[0].IPv6[i]);
-                    }
-                  }
-                  else if (response.Response[0].IPv4)
-                  {
-                    for (let i = 0; i < response.Response[0].IPv4.length; i++)
-                    {
-                      s.server.ips.push(response.Response[0].IPv4[i]);
-                    }
-                  }
+                  s.server.ips.push(res.Response[0].IPv4[i]);
                 }
-                else
-                {
-                  c.pushErrorMessage(error.message);
-                }
-              });
-              if (s.server.parent_id)
-              {
-                request = null;
-                request = {Interface: 'central', 'Function': 'server', Request: {id: s.server.parent_id}};
-                c.wsRequest('radial', request).then((response) =>
-                {
-                  let error = {};
-                  if (c.wsResponse(response, error))
-                  {
-                    s.server['parent'] = response.Response;
-                  }
-                  else
-                  {
-                    c.pushErrorMessage(error.message);
-                  }
-                });
               }
-              request = null;
-              request = {Interface: 'central', 'Function': 'serversByParentID', Request: {parent_id: s.server.id}};
-              c.wsRequest('radial', request).then((response) =>
-              {
-                var error = {};
-                if (c.wsResponse(response, error))
-                {
-                  s.server['children'] = response.Response;
-                }
-                else
-                {
-                  c.pushErrorMessage(error.message);
-                }
-              });
             }
             else
             {
-              c.pushErrorMessage(error.message);
+              c.pushErrorMessage(err.message);
             }
-          });
+            if (s.server.parent_id)
+            {
+              let resServer = await c.wsRequest('radial', {Interface: 'central', 'Function': 'server', Request: {id: s.server.parent_id}});
+              let errServer = {};
+              if (c.wsResponse(resServer, errServer))
+              {
+                s.server['parent'] = resServer.Response;
+              }
+              else
+              {
+                c.pushErrorMessage(errServer.message);
+              }
+            }
+            let resParent = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByParentID', Request: {parent_id: s.server.id}});
+            var errParent = {};
+            if (c.wsResponse(resParent, errParent))
+            {
+              s.server['children'] = resParent.Response;
+            }
+            else
+            {
+              c.pushErrorMessage(errParent.message);
+            }
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
     };
     // ]]]
     // [[[ loadServers()
-    s.loadServers = () =>
+    s.loadServers = async () =>
     {
       if (s.list)
       {
@@ -290,57 +259,49 @@ export default
         {
           request.Request.letter = s.letter;
         }
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', request);
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          s.info.v = null;
-          if (c.wsResponse(response, error))
+          let appList = [];
+          s.servers = response.Response;
+          for (let i = 0; i < s.servers.length; i++)
           {
-            let appList = [];
-            s.servers = response.Response;
-            for (let i = 0; i < s.servers.length; i++)
+            if (s.servers[i].parent_id)
             {
-              if (s.servers[i].parent_id)
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'server', Request: {id: s.servers[i].parent_id, i: i}});
+              let err = {};
+              if (c.wsResponse(res, err))
               {
-                request = {Interface: 'central', 'Function': 'server', Request: {id: s.servers[i].parent_id, i: i}};
-                c.wsRequest('radial', request).then((response) =>
-                {
-                  let error = {};
-                  if (c.wsResponse(response, error))
-                  {
-                    let i = response.Request.i;
-                    s.servers[i]['parent'] = response.Response;
-                    s.u();
-                  }
-                  else
-                  {
-                    c.pushErrorMessage(error.message);
-                  }
-                });
+                let i = res.Request.i;
+                s.servers[i]['parent'] = res.Response;
+                s.u();
               }
-              request = {Interface: 'central', 'Function': 'serversByParentID', Request: {parent_id: s.servers[i].id, i: i}};
-              c.wsRequest('radial', request).then((response) =>
+              else
               {
-                let error = {};
-                if (c.wsResponse(response, error))
-                {
-                  let i = response.Request.i;
-                  s.servers[i].children = response.Response;
-                  s.u();
-                }
-                else
-                {
-                  c.pushErrorMessage(error.message);
-                }
-              });
+                c.pushErrorMessage(err.message);
+              }
             }
-            s.u();
+            let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByParentID', Request: {parent_id: s.servers[i].id, i: i}});
+            let err = {};
+            if (c.wsResponse(res, err))
+            {
+              let i = res.Request.i;
+              s.servers[i].children = res.Response;
+              s.u();
+            }
+            else
+            {
+              c.pushErrorMessage(err.message);
+            }
           }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -371,73 +332,64 @@ export default
     };
     // ]]]
     // [[[ removeContact()
-    s.removeContact = (nID) =>
+    s.removeContact = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this server contact?'))
       {
-        let request = {Interface: 'central', 'Function': 'serverUserRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverUserRemove', Request: {id: nID}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.server.contacts  = null;
-            s.showForm('Contacts');
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.server.contacts  = null;
+          s.showForm('Contacts');
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeGroup()
-    s.removeGroup = (nID) =>
+    s.removeGroup = async (nID) =>
     {
       if (confirm('Are you sure you want to remove this server group?'))
       {
-        let request = {Interface: 'central', 'Function': 'serverGroupRemove', Request: {id: nID}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverGroupRemove', Request: {id: nID}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.server.groups = null;
-            s.showForm('Groups');
-          }
-          else 
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.server.groups = null;
+          s.showForm('Groups');
+        }
+        else 
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ removeServer()
-    s.removeServer = () =>
+    s.removeServer = async () =>
     {
       if (confirm('Are you sure you want to remove this server?'))
       {
-        let request = {Interface: 'central', 'Function': 'serverRemove', Request: {id: s.server.id}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverRemove', Request: {id: s.server.id}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.server = null;
-            document.location.href = '#/Servers';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.server = null;
+          document.location.href = '#/Servers';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ sendNotification()
-    s.sendNotification = () =>
+    s.sendNotification = async () =>
     {
       if (s.bNotified)
       {
@@ -446,25 +398,22 @@ export default
       }
       if (confirm('Are you sure you want to send this server notification?'))
       {
-        let request = {Interface: 'central', 'Function': 'serverNotify', Request: {id: s.server.id, notification: s.notification.v}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverNotify', Request: {id: s.server.id, notification: s.notification.v}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s.bNotified = true;
-            s.u();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.bNotified = true;
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ showForm()
-    s.showForm = (strForm) =>
+    s.showForm = async (strForm) =>
     {
       s.info.v = null;
       s.initForms();
@@ -482,49 +431,43 @@ export default
       {
         if (s.server.bAdmin)
         {
-          let request = {Interface: 'central', 'Function': 'servers', Request: {}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'servers', Request: {}});
+          let error = {};
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            if (c.wsResponse(response, error))
+            s.servers = null;
+            s.servers = [{id: null, name: '-- none --'}];
+            for (let i = 0; i < response.Response.length; i++)
             {
-              s.servers = null;
-              s.servers = [{id: null, name: '-- none --'}];
-              for (let i = 0; i < response.Response.length; i++)
+              s.servers.push(response.Response[i]);
+            }
+            if (s.server.parent_id != null && s.server.parent_id > 0 && !c.isDefined(s.server['parent']))
+            {
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'server', Request: {id: s.server.parent_id}});
+              let err = {};
+              if (c.wsResponse(res, err))
               {
-                s.servers.push(response.Response[i]);
-              }
-              if (s.server.parent_id != null && s.server.parent_id > 0 && !c.isDefined(s.server['parent']))
-              {
-                let request = {Interface: 'central', 'Function': 'server', Request: {id: s.server.parent_id}};
-                c.wsRequest('radial', request).then((response) =>
+                s.server['parent'] = res.Response;
+                for (let i = 0; i < s.servers.length; i++)
                 {
-                  let error = {};
-                  if (c.wsResponse(response, error))
+                  if (s.server['parent'].id == s.servers[i].id)
                   {
-                    s.server['parent'] = response.Response;
-                    for (let i = 0; i < s.servers.length; i++)
-                    {
-                      if (s.server['parent'].id == s.servers[i].id)
-                      {
-                        s.server['parent'] = s.servers[i];
-                      }
-                    }
-                    s.u();
+                    s.server['parent'] = s.servers[i];
                   }
-                  else
-                  {
-                    c.pushErrorMessage(error.message);
-                  }
-                });
+                }
+                s.u();
               }
-              s.u();
+              else
+              {
+                c.pushErrorMessage(err.message);
+              }
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
         c.addInterval('Servers', 'monitorStatus', s.monitorStatus, 60000);
         s.monitorStatus();
@@ -536,28 +479,25 @@ export default
         if (!c.isDefined(s.server.applications) || s.server.applications == null)
         {
           s.info.v = 'Retrieving applications...';
-          let request = {Interface: 'central', 'Function': 'applicationsByServerID', Request: {server_id: s.server.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'applicationsByServerID', Request: {server_id: s.server.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            s.server.applications = response.Response;
+            for (let i = 0; i < s.server.applications.length; i++)
             {
-              s.server.applications = response.Response;
-              for (let i = 0; i < s.server.applications.length; i++)
+              if (s.server.applications[i].retirement_date)
               {
-                if (s.server.applications[i].retirement_date)
-                {
-                  s.server.applications[i].style = 'opacity:0.4;filter:alpha(opacity=40);';
-                }
+                s.server.applications[i].style = 'opacity:0.4;filter:alpha(opacity=40);';
               }
-              s.u();
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -571,42 +511,39 @@ export default
           s.server.contacts = [];
           s.u();
           s.info.v = 'Retrieving contacts...';
-          let request = {Interface: 'central', 'Function': 'serverUsersByServerID', Request: {server_id: s.server.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverUsersByServerID', Request: {server_id: s.server.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            for (let i = 0; i < response.Response.length; i++)
             {
-              for (let i = 0; i < response.Response.length; i++)
+              for (let j = 0; j < s.contact_types.length; j++)
               {
-                for (let j = 0; j < s.contact_types.length; j++)
+                if (response.Response[i].type.type == s.contact_types[j].type)
                 {
-                  if (response.Response[i].type.type == s.contact_types[j].type)
-                  {
-                    response.Response[i].type = s.contact_types[j];
-                  }
+                  response.Response[i].type = s.contact_types[j];
                 }
-                for (let j = 0; j < a.m_noyes.length; j++)
-                {
-                  if (response.Response[i].notify.value == a.m_noyes[j].value)
-                  {
-                    response.Response[i].notify = a.m_noyes[j];
-                  }
-                  if (response.Response[i].physical_access.value == a.m_noyes[j].value)
-                  {
-                    response.Response[i].physical_access = a.m_noyes[j];
-                  }
-                }
-                s.server.contacts.push(response.Response[i]);
               }
-              s.u();
+              for (let j = 0; j < a.m_noyes.length; j++)
+              {
+                if (response.Response[i].notify.value == a.m_noyes[j].value)
+                {
+                  response.Response[i].notify = a.m_noyes[j];
+                }
+                if (response.Response[i].physical_access.value == a.m_noyes[j].value)
+                {
+                  response.Response[i].physical_access = a.m_noyes[j];
+                }
+              }
+              s.server.contacts.push(response.Response[i]);
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -616,39 +553,33 @@ export default
         if (!c.isDefined(s.server.groups) || s.server.groups == null)
         {
           s.info.v = 'Retrieving groups...';
-          let request = {Interface: 'central', 'Function': 'groupsByServerID', Request: {server_id: s.server.id}};
-          c.wsRequest('radial', request).then((response) =>
+          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groupsByServerID', Request: {server_id: s.server.id}});
+          let error = {};
+          s.info.v = null;
+          if (c.wsResponse(response, error))
           {
-            let error = {};
-            s.info.v = null;
-            if (c.wsResponse(response, error))
+            s.server.groups = response.Response;
+            if (s.server.bAdmin)
             {
-              s.server.groups = response.Response;
-              if (s.server.bAdmin)
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'groups', Request: {}});
+              let err = {};
+              if (c.wsResponse(res, err))
               {
-                let request = {Interface: 'central', 'Function': 'groups', Request: {}};
-                c.wsRequest('radial', request).then((response) =>
-                {
-                  let error = {};
-                  if (c.wsResponse(response, error))
-                  {
-                    s.groups = response.Response;
-                    s.group = s.groups[0];
-                    s.u();
-                  }
-                  else
-                  {
-                    c.pushErrorMessage(error.message);
-                  }
-                });
+                s.groups = res.Response;
+                s.group = s.groups[0];
+                s.u();
               }
-              s.u();
+              else
+              {
+                c.pushErrorMessage(err.message);
+              }
             }
-            else
-            {
-              c.pushErrorMessage(error.message);
-            }
-          });
+            s.u();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
       }
       // ]]]
@@ -661,44 +592,39 @@ export default
     };
     // ]]]
     // [[[ monitorStatus()
-    s.monitorStatus = () =>
+    s.monitorStatus = async () =>
     {
       if (s.server && s.server.name)
       {
-        let request = {Interface: 'central', 'Function': 'monitorSystem', Request: {server: s.server.name}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorSystem', Request: {server: s.server.name}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
+          s.server.monitor = response.Response;
+          if (c.isObject(s.server.monitor) && c.isObject(s.server.monitor.data))
           {
-            s.server.monitor = response.Response;
-            if (c.isObject(s.server.monitor) && c.isObject(s.server.monitor.data))
-            {
-              s.server.monitor.data.mainUsage = s.server.monitor.data.mainUsed * 100 / s.server.monitor.data.mainTotal;
-              s.server.monitor.data.swapUsage = s.server.monitor.data.swapUsed * 100 / s.server.monitor.data.swapTotal;
-              s.server.monitor.data.upTime = s.server.monitor.data.upTime / 60 / 60/ 24;
-            }
-            s.u();
+            s.server.monitor.data.mainUsage = s.server.monitor.data.mainUsed * 100 / s.server.monitor.data.mainTotal;
+            s.server.monitor.data.swapUsage = s.server.monitor.data.swapUsed * 100 / s.server.monitor.data.swapTotal;
+            s.server.monitor.data.upTime = s.server.monitor.data.upTime / 60 / 60/ 24;
           }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s.u();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
     // [[[ monitorUpdate()
-    s.monitorUpdate = () =>
+    s.monitorUpdate = async () =>
     {
-      c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorUpdate', Request: {}}).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorUpdate', Request: {}});
+      let error = {};
+      if (!c.wsResponse(response, error))
       {
-        let error = {};
-        if (!c.wsResponse(response, error))
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ main
