@@ -32,33 +32,36 @@ export default
     // [[[ action()
     s.action = async (strAction, strInterface, strNode) =>
     {
-      if (s.bDeveloper)
+      if (!s.bDisabled)
       {
-        s.bDisabled = true;
-        s.strAction = strInterface;
-        s.u();
-        let request = {Interface: 'status', 'Function': 'action', Request: {Action: strAction, Interface: strInterface}};
-        if (strNode != '')
+        if (s.bDeveloper)
         {
-          request.Request.Node = strNode;
-        }
-        let response = await c.wsRequest('radial', request);
-        let error = {};
-        s.bDisabled = false;
-        s.strAction = null;
-        if (c.wsResponse(response, error))
-        {
-          s.stat();
+          s.bDisabled = true;
+          s.strAction = strInterface;
+          s.u();
+          let request = {Interface: 'status', 'Function': 'action', Request: {Action: strAction, Interface: strInterface}};
+          if (strNode != '')
+          {
+            request.Request.Node = strNode;
+          }
+          let response = await c.wsRequest('radial', request);
+          let error = {};
+          s.bDisabled = false;
+          s.strAction = null;
+          if (c.wsResponse(response, error))
+          {
+            s.stat();
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+            s.u();
+          }
         }
         else
         {
-          c.pushErrorMessage(error.message);
-          s.u();
+          c.pushErrorMessage('You are not authorized to perform this action.');
         }
-      }
-      else
-      {
-        c.pushErrorMessage('You are not authorized to perform this action.');
       }
     };
     // ]]]

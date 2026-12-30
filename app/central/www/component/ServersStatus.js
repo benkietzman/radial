@@ -34,134 +34,109 @@ export default
       s.u();
       s.info.v = 'Retrieving servers...';
       let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select a.id, a.name from server a, application_server b, application c where a.id=b.server_id and b.application_id=c.id and c.name = \'Central Monitor\' order by a.name'});
-      if (c.name == 'ServersStatus')
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
-        {
-          s.servers = response.Response;
-          c.addInterval('ServersStatus', 'monitor', s.monitor, 300000);
-          s.monitor();
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-          s.u();
-        }
+        s.servers = response.Response;
+        c.addInterval('ServersStatus', 'monitor', s.monitor, 300000);
+        s.monitor();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+        s.u();
       }
     };
     // ]]]
     // [[[ monitor()
     s.monitor = async () =>
     {
-      if (c.isArray(s.servers) && s.servers.length > 0 && c.name == 'ServersStatus')
+      if (c.isArray(s.servers) && s.servers.length > 0)
       {
         let requestId = s.monitorRequestId = (s.monitorRequestId || 0) + 1;
         let servers = s.servers;
-        let isStale = () => (requestId !== s.monitorRequestId || c.name != 'ServersStatus');
         s.info.v = 'Updating server status...';
         s.u();
         await Promise.all(servers.map(async (server) =>
         {
-          if (server.name && !isStale())
+          let systemAlarms = [];
+          let processAlarms = [];
+          let loadSystem = async () =>
           {
-            let systemAlarms = [];
-            let processAlarms = [];
-            let loadSystem = async () =>
+            let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorSystem', Request: {server: server.name}});
+            let error = {};
+            if (c.wsResponse(response, error))
             {
-              let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorSystem', Request: {server: server.name}});
-              if (!isStale())
+              server.monitor = response.Response;
+              if (c.isObject(server.monitor))
               {
-                let error = {};
-                if (c.wsResponse(response, error))
+                if (c.isObject(server.monitor.data))
                 {
-                  server.monitor = response.Response;
-                  if (c.isObject(server.monitor))
-                  {
-                    if (c.isObject(server.monitor.data))
-                    {
-                      server.monitor.data.cpuUsage = Math.round(server.monitor.data.cpuUsage);
-                      server.monitor.data.mainUsage = ((server.monitor.data.mainTotal > 0)?Math.round(server.monitor.data.mainUsed * 100 / server.monitor.data.mainTotal):0);
-                      server.monitor.data.swapUsage = ((server.monitor.data.swapTotal > 0)?Math.round(server.monitor.data.swapUsed * 100 / server.monitor.data.swapTotal):0);
-                    }
-                    if (server.monitor.alarms)
-                    {
-                      systemAlarms.push(server.monitor.alarms);
-                    }
-                  }
+                  server.monitor.data.cpuUsage = Math.round(server.monitor.data.cpuUsage);
+                  server.monitor.data.mainUsage = ((server.monitor.data.mainTotal > 0)?Math.round(server.monitor.data.mainUsed * 100 / server.monitor.data.mainTotal):0);
+                  server.monitor.data.swapUsage = ((server.monitor.data.swapTotal > 0)?Math.round(server.monitor.data.swapUsed * 100 / server.monitor.data.swapTotal):0);
                 }
-                else
+                if (server.monitor.alarms)
                 {
-                  c.pushErrorMessage(error.message);
+                  systemAlarms.push(server.monitor.alarms);
                 }
               }
-            };
-            let loadApplications = async () =>
+            }
+            else
             {
-              let res = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select distinct a.id, a.name, b.id application_server_id from application a, application_server b, application_server_detail c where a.id=b.application_id and b.id=c.application_server_id and b.server_id = '+server.id+' and c.daemon is not null and c.daemon != \'\' order by a.name'});
-              if (!isStale())
+              c.pushErrorMessage(error.message);
+            }
+          };
+          let loadApplications = async () =>
+          {
+            let res = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select distinct a.id, a.name, b.id application_server_id from application a, application_server b, application_server_detail c where a.id=b.application_id and b.id=c.application_server_id and b.server_id = '+server.id+' and c.daemon is not null and c.daemon != \'\' order by a.name'});
+            let err = {};
+            if (c.wsResponse(res, err))
+            {
+              server.applications = (Array.isArray(res.Response)?res.Response:[]);
+              await Promise.all(server.applications.map(async (application) =>
               {
-                let err = {};
-                if (c.wsResponse(res, err))
+                let resDaemon = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select daemon from application_server_detail where application_server_id = '+application.application_server_id+' and daemon is not null and daemon != \'\' order by daemon'});
+                let errDaemon = {};
+                if (c.wsResponse(resDaemon, errDaemon))
                 {
-                  server.applications = (Array.isArray(res.Response)?res.Response:[]);
-                  await Promise.all(server.applications.map(async (application) =>
+                  application.daemons = (Array.isArray(resDaemon.Response)?resDaemon.Response:[]);
+                  await Promise.all(application.daemons.map(async (daemon) =>
                   {
-                    let resDaemon = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select daemon from application_server_detail where application_server_id = '+application.application_server_id+' and daemon is not null and daemon != \'\' order by daemon'});
-                    if (!isStale())
+                    let resProcess = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorProcess', Request: {server: server.name, process: daemon.daemon}});
+                    let errProcess = {};
+                    if (c.wsResponse(resProcess, errProcess))
                     {
-                      let errDaemon = {};
-                      if (c.wsResponse(resDaemon, errDaemon))
+                      daemon.monitor = resProcess.Response;
+                      if (c.isObject(daemon.monitor) && daemon.monitor.alarms)
                       {
-                        application.daemons = (Array.isArray(resDaemon.Response)?resDaemon.Response:[]);
-                        await Promise.all(application.daemons.map(async (daemon) =>
-                        {
-                          let resProcess = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorProcess', Request: {server: server.name, process: daemon.daemon}});
-                          if (!isStale())
-                          {
-                            let errProcess = {};
-                            if (c.wsResponse(resProcess, errProcess))
-                            {
-                              daemon.monitor = resProcess.Response;
-                              if (c.isObject(daemon.monitor) && daemon.monitor.alarms)
-                              {
-                                processAlarms.push(daemon.monitor.alarms);
-                              }
-                            }
-                            else
-                            {
-                              c.pushErrorMessage(errProcess.message);
-                            }
-                          }
-                        }));
+                        processAlarms.push(daemon.monitor.alarms);
                       }
-                      else
-                      {
-                        c.pushErrorMessage(errDaemon.message);
-                      }
+                    }
+                    else
+                    {
+                      c.pushErrorMessage(errProcess.message);
                     }
                   }));
                 }
                 else
                 {
-                  c.pushErrorMessage(err.message);
+                  c.pushErrorMessage(errDaemon.message);
                 }
-              }
-            };
-            await Promise.all([loadSystem(), loadApplications()]);
-            if (!isStale())
-            {
-              server.alarms = [...systemAlarms, ...processAlarms];
-              s.u();
+              }));
             }
-          }
-        }));
-        if (!isStale())
-        {
-          s.info.v = null;
+            else
+            {
+              c.pushErrorMessage(err.message);
+            }
+          };
+          await Promise.all([loadSystem(), loadApplications()]);
+          server.alarms = [...systemAlarms, ...processAlarms];
           s.u();
-        }
+        }));
+        s.info.v = null;
+        s.u();
       }
     };
     // ]]]

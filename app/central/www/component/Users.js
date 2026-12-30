@@ -41,7 +41,7 @@ export default
         response.Response.publicKey.challenge = c.base64ToBuffer(response.Response.publicKey.challenge);
         response.Response.publicKey.user.id = c.base64ToBuffer(response.Response.publicKey.user.id);
         navigator.credentials.create(response.Response)
-        .then(cred =>
+        .then(async cred =>
         {
           s.modalPasskeysInfo.v = 'Adding passkey...';
           let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userPasskeyAdd', Request: {attestationObject: c.bufferToBase64(cred.response.attestationObject), name: s.passkey.name.v, passkey_id: cred.id, person_id: s.user.id}});
@@ -74,7 +74,7 @@ export default
       let strSched = s.reminder.sched.v;
       if (s.reminder.cron.v.value == '0' && strSched != '')
       { 
-        let nIndex;
+        let nIndex = -1;
         if ((nIndex = strSched.indexOf(' ')) != -1)
         {
           strSched = strSched.substr(0, nIndex) + 'T' + strSched.substr(nIndex + 1);
@@ -98,15 +98,18 @@ export default
     // [[[ addUser()
     s.addUser = async () =>
     {
-      let response = c.wsRequest('radial', {Interface: 'central', 'Function': 'userAdd', Request: c.simplify(s.d.user)});
-      let error = {};
-      if (c.wsResponse(response, error))
+      if (s.d.user?.userid?.v?.trim() != '')
       {
-        document.location.href = '#/Users/?userid=' + encodeURIComponent(s.d.user.userid.v);
-      }
-      else
-      {
-        c.pushErrorMessage(error.message);
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userAdd', Request: c.simplify(s.d.user)});
+        let error = {};
+        if (c.wsResponse(response, error))
+        {
+          document.location.href = '#/Users/?userid=' + encodeURIComponent(s.d.user.userid.v);
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
@@ -118,7 +121,7 @@ export default
       {
         for (let i = 0; i < s.user.reminders.length; i++)
         {
-          s.user.reminders[i].cronPlaceholder = (((c.isDefined(s.user.reminders[i].cron.v) && s.user.reminders[i].cron.v.value == 1) || s.user.reminders[i].cron.value == 1)?'* * * * *':'YYYY-MM-DD HH:MM;SS');
+          s.user.reminders[i].cronPlaceholder = (((c.isDefined(s.user.reminders[i].cron.v) && s.user.reminders[i].cron.v.value == 1) || s.user.reminders[i].cron.value == 1)?'* * * * *':'YYYY-MM-DD HH:MM:SS');
         }
       }
       s.u();
@@ -127,7 +130,7 @@ export default
     // [[[ editPasskey()
     s.editPasskey = async (nIndex) =>
     {
-      s.modalPasskeysInfo.v = 'Updating server detail...';
+      s.modalPasskeysInfo.v = 'Updating passkey...';
       let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userPasskeyEdit', Request: c.simplify(s.modalPasskeys[nIndex])});
       let error = {};
       s.modalPasskeysInfo.v = null;
@@ -290,7 +293,6 @@ export default
         s.info.v = null;
         if (c.wsResponse(response, error))
         {
-          let appList = [];
           s.users = response.Response;
           s.u();
         }
@@ -560,7 +562,7 @@ export default
       {
         if (!c.isDefined(s.user.servers) || s.user.servers == null)
         {
-          s.info.v = 'Retrieving serverss...';
+          s.info.v = 'Retrieving servers...';
           let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByUserID', Request: {contact_id: s.user.id}});
           let error = {};
           s.info.v = null;
@@ -620,7 +622,7 @@ export default
   <div class="table-responsive">
     <table class="table table-condensed table-striped">
       <tr>
-        <th>User</th><th>Email</th><th>Text</th><th>Active</th><th>Admin</th><th>locked</th>
+        <th>User</th><th>Email</th><th>Text</th><th>Active</th><th>Admin</th><th>Locked</th>
       </tr>
       {{#isValid}}
       <tr>
@@ -647,7 +649,7 @@ export default
   <div c-model="info" class="text-warning"></div>
   <nav class="container navbar navbar-expand-lg navbar-dark bg-dark bg-gradient">
     <div class="container-fluid">
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#usrnavigationbar" aria-controls="usrnavigationbar" aria-expanded="false", aria-label="Toggle navigation">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#usrnavigationbar" aria-controls="usrnavigationbar" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="usrnavigationbar">
@@ -671,7 +673,7 @@ export default
     {{else}}
     <div style="white-space: nowrap;">
       <button class="btn btn-sm btn-warning bi bi-pencil" c-click="preEditUser(true)" title="Edit"></button>
-      <button class="btn btn-sm btn-danger bi bi-trash" c-click="removeUser()" style="margin-left: 10px;" class="Remove"></button>
+      <button class="btn btn-sm btn-danger bi bi-trash" c-click="removeUser()" style="margin-left: 10px;" title="Remove"></button>
     </div>
     {{/if}}
   </div>
@@ -1035,10 +1037,10 @@ export default
               {{#each modalPasskeys}}
               <tr>
                 {{#if bEdit}}
-                <td><input type="text" class="form-control" c-model="modalPasskeys.[{{@key}}].name"></td>
+                <td><input type="text" class="form-control" c-model="modalPasskeys[{{@key}}].name"></td>
                 <td><button class="btn btn-sm btn-warning bi bi-x-circle" c-click="preEditPasskey({{@key}}, false)" title="Cancel"></button></td>
                 <td><button class="btn btn-sm btn-success bi bi-save" c-click="editPasskey({{@key}})" title="Save"></button></td>
-                {{else}}
+                {{else if @root.user.bAdmin}}
                 <td>{{name}}</td>
                 <td><button class="btn btn-sm btn-warning bi bi-pencil" c-click="preEditPasskey({{@key}}, true)" title="Edit"></button></td>
                 <td><button class="btn btn-sm btn-danger bi bi-trash" c-click="removePasskey({{id}})" title="Remove"></button></td>
@@ -1062,7 +1064,7 @@ export default
   <div class="table-responsive">
     <table class="table table-condensed table-striped">
       <tr>
-        <th>Application</td>
+        <th>Application</th>
       </tr>
       {{#each user.applications}}
       <tr style="{{style}}">
@@ -1078,7 +1080,7 @@ export default
   <div class="table-responsive">
     <table class="table table-condensed table-striped">
       <tr>
-        <th>Group</td>
+        <th>Group</th>
       </tr>
       {{#each user.groups}}
       <tr>
@@ -1117,10 +1119,10 @@ export default
   <div class="table-responsive">
     <table class="table table-condensed table-striped">
       <tr>
-        <th>Reminder</td>
+        <th>Reminder</th>
         <th>Timing</th>
         <th>Notifications</th>
-        <th></td>
+        <th></th>
       </tr>
       {{#if user.bAdmin}}
       <tr>
@@ -1190,7 +1192,7 @@ export default
             <tr>
               <td>
                 {{#if bEdit}}
-                <div class="input-group input-group-sm"><span class="input-group-text">Title</span><input type="text" class="form-control form-control-sm" c-model="user.reminders.[{{@key}}].title"></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">Title</span><input type="text" class="form-control form-control-sm" c-model="user.reminders[{{@key}}].title"></div>
                 {{else}}
                 Title: {{title}}
                 {{/if}}
@@ -1199,7 +1201,7 @@ export default
             <tr>
               <td>
                 {{#if bEdit}}
-                <textarea class="form-control form-control-sm" rows="3" c-model="user.reminders.[{{@key}}].description" placeholder="Enter any reminder details..."></textarea>
+                <textarea class="form-control form-control-sm" rows="3" c-model="user.reminders[{{@key}}].description" placeholder="Enter any reminder details..."></textarea>
                 {{else}}
                 <pre style="background: inherit; color: inherit; white-space: pre-wrap;">{{description}}</pre>
                 {{/if}}
@@ -1212,7 +1214,7 @@ export default
             <tr>
               <td>
                 {{#if bEdit}}
-                <div class="input-group input-group-sm"><span class="input-group-text">Cron</span><select class="form-control form-control-sm" c-model="user.reminders.[{{@key}}].cron" c-change="cronUpdate()" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">Cron</span><select class="form-control form-control-sm" c-model="user.reminders[{{@key}}].cron" c-change="cronUpdate()" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
                 {{else}}
                 <span style="white-space: nowrap;">Cron: {{cron.name}}</span>
                 {{/if}}
@@ -1221,7 +1223,7 @@ export default
             <tr>
               <td>
                 {{#if bEdit}}
-                <div class="input-group input-group-sm"><span class="input-group-text">Sched</span><input type="text" class="form-control form-control-sm" c-model="user.reminders.[{{@key}}].sched" placeholder="{{cronPlaceholder}}"></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">Sched</span><input type="text" class="form-control form-control-sm" c-model="user.reminders[{{@key}}].sched" placeholder="{{cronPlaceholder}}"></div>
                 {{else}}
                 <span style="white-space: nowrap;">Sched: {{sched}}</span>
                 {{/if}}
@@ -1234,14 +1236,14 @@ export default
             <tr>
               <td>
                 {{#if bEdit}}
-                <div class="input-group input-group-sm"><span class="input-group-text">Chat</span><select class="form-control form-control-sm" c-model="user.reminders.[{{@key}}].chat" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">Chat</span><select class="form-control form-control-sm" c-model="user.reminders[{{@key}}].chat" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
                 {{else}}
                 <span style="white-space: nowrap;">Chat: {{chat.name}}</span>
                 {{/if}}
               </td>
               <td>
                 {{#if bEdit}}
-                <div class="input-group input-group-sm"><span class="input-group-text">Email</span><select class="form-control form-control-sm" c-model="user.reminders.[{{@key}}].email" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">Email</span><select class="form-control form-control-sm" c-model="user.reminders[{{@key}}].email" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
                 {{else}}
                 <span style="white-space: nowrap;">Email: {{email.name}}</span>
                 {{/if}}
@@ -1250,14 +1252,14 @@ export default
             <tr>
               <td>
                 {{#if bEdit}}
-                <div class="input-group input-group-sm"><span class="input-group-text">Live</span><select class="form-control form-control-sm" c-model="user.reminders.[{{@key}}].live" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">Live</span><select class="form-control form-control-sm" c-model="user.reminders[{{@key}}].live" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
                 {{else}}
                 <span style="white-space: nowrap;">Live: {{live.name}}</span>
                 {{/if}}
               </td>
               <td>
                 {{#if bEdit}}
-                <div class="input-group input-group-sm"><span class="input-group-text">Notify</span><select class="form-control form-control-sm" c-model="user.reminders.[{{@key}}].alert" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">Notify</span><select class="form-control form-control-sm" c-model="user.reminders[{{@key}}].alert" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
                 {{else}}
                 <span style="white-space: nowrap;">Notify: {{alert.name}}</span>
                 {{/if}}
@@ -1266,7 +1268,7 @@ export default
             <tr>
               <td>
                 {{#if bEdit}}
-                <div class="input-group input-group-sm"><span class="input-group-text">Text</span><select class="form-control form-control-sm" c-model="user.reminders.[{{@key}}].text" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">Text</span><select class="form-control form-control-sm" c-model="user.reminders[{{@key}}].text" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></div>
                 {{else}}
                 <span style="white-space: nowrap;">Text: {{text.name}}</span>
                 {{/if}}
@@ -1278,7 +1280,7 @@ export default
         </td>
         <td style="white-space: nowrap;">
           {{#if bEdit}}
-          <button class="btn btn-sm btn-warning bi bi-x-circle" c-click="preEditReminder({{@key}})" title="Save"></button>
+          <button class="btn btn-sm btn-warning bi bi-x-circle" c-click="preEditReminder({{@key}})" title="Cancel"></button>
           <button class="btn btn-sm btn-success bi bi-save" c-click="editReminder({{@key}})" title="Save"></button>
           {{else}}
           <button class="btn btn-sm btn-warning bi bi-pencil" c-click="preEditReminder({{@key}})" title="Edit"></button>
@@ -1297,7 +1299,7 @@ export default
   <div class="table-responsive">
     <table class="table table-condensed table-striped">
       <tr>
-        <th>Server</td>
+        <th>Server</th>
       </tr>
       {{#each user.servers}}
       <tr>
