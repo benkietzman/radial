@@ -73,15 +73,18 @@ export default
     // [[[ addServer()
     s.addServer = async () =>
     {
-      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverAdd', Request: c.simplify(s.d.server)});
-      let error = {};
-      if (c.wsResponse(response, error))
+      if (s.d.server && s.d.server.name.v && s.d.server.name.v.trim() != '')
       {
-        document.location.href = '#/Servers/?server=' + encodeURIComponent(s.d.server.name.v);
-      }
-      else
-      {
-        c.pushErrorMessage(error.message);
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverAdd', Request: c.simplify(s.d.server)});
+        let error = {};
+        if (c.wsResponse(response, error))
+        {
+          document.location.href = '#/Servers/?server=' + encodeURIComponent(s.d.server.name.v);
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
     };
     // ]]]
@@ -193,7 +196,7 @@ export default
                   s.server.ips.push(res.Response[0].IPv6[i]);
                 }
               }
-              else if (res.Response[0].IPv4)
+              if (res.Response[0].IPv4)
               {
                 for (let i = 0; i < res.Response[0].IPv4.length; i++)
                 {
@@ -250,10 +253,10 @@ export default
         {
           s.letter = '#';
         }
-        s.servers = null;
+        let requestId = s.listRequestId = (s.listRequestId || 0) + 1;
         s.servers = [];
-        s.u();
         s.info.v = 'Retrieving servers...';
+        s.u();
         let request = {Interface: 'central', 'Function': 'servers', Request: {}};
         if (s.letter != 'ALL')
         {
@@ -261,47 +264,79 @@ export default
         }
         let response = await c.wsRequest('radial', request);
         let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
+        if (requestId !== s.listRequestId)
         {
-          let appList = [];
-          s.servers = response.Response;
-          for (let i = 0; i < s.servers.length; i++)
+          return;
+        }
+        if (!c.wsResponse(response, error))
+        {
+          c.pushErrorMessage(error.message);
+        }
+        let servers = response.Response;
+        s.servers = servers;
+        s.u();
+        let parentCache = new Map();
+        let loadParent = (parentId) =>
+        {
+          if (!parentCache.has(parentId))
           {
-            if (s.servers[i].parent_id)
+            parentCache.set(parentId, (async () =>
             {
-              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'server', Request: {id: s.servers[i].parent_id, i: i}});
+              let result = null;
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'server', Request: {id: parentId}});
               let err = {};
               if (c.wsResponse(res, err))
               {
-                let i = res.Request.i;
-                s.servers[i]['parent'] = res.Response;
-                s.u();
+                result = res.Response;
               }
               else
               {
                 c.pushErrorMessage(err.message);
               }
+              return result;
+            })());
+          }
+          return parentCache.get(parentId);
+        };
+        await Promise.all(servers.map(async (server) =>
+        {
+          let tasks = [];
+          if (server.parent_id)
+          {
+            tasks.push(loadParent(server.parent_id).then((parent) =>
+            {
+              if (parent && requestId === s.listRequestId)
+              {
+                server.parent = parent;
+              }
+            }));
+          }
+          tasks.push((async () =>
+          {
+            let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByParentID', Request: {parent_id: server.id}});
+            if (requestId !== s.listRequestId)
+            {
+              return;
             }
-            let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByParentID', Request: {parent_id: s.servers[i].id, i: i}});
             let err = {};
             if (c.wsResponse(res, err))
             {
-              let i = res.Request.i;
-              s.servers[i].children = res.Response;
-              s.u();
+              server.children = res.Response;
             }
             else
             {
               c.pushErrorMessage(err.message);
             }
           }
-          s.u();
-        }
-        else
+          )());
+          await Promise.all(tasks);
+        }));
+        if (requestId !== s.listRequestId)
         {
-          c.pushErrorMessage(error.message);
+          return;
         }
+        s.info.v = null;
+        s.u();
       }
       else
       {
@@ -603,9 +638,9 @@ export default
           s.server.monitor = response.Response;
           if (c.isObject(s.server.monitor) && c.isObject(s.server.monitor.data))
           {
-            s.server.monitor.data.mainUsage = s.server.monitor.data.mainUsed * 100 / s.server.monitor.data.mainTotal;
-            s.server.monitor.data.swapUsage = s.server.monitor.data.swapUsed * 100 / s.server.monitor.data.swapTotal;
-            s.server.monitor.data.upTime = s.server.monitor.data.upTime / 60 / 60/ 24;
+            s.server.monitor.data.mainUsage = ((s.server.monitor.data.mainTotal > 0)?s.server.monitor.data.mainUsed * 100 / s.server.monitor.data.mainTotal:0);
+            s.server.monitor.data.swapUsage = ((s.server.monitor.data.swapTotal > 0)?s.server.monitor.data.swapUsed * 100 / s.server.monitor.data.swapTotal:0);
+            s.server.monitor.data.upTime = s.server.monitor.data.upTime / 60 / 60 / 24;
           }
           s.u();
         }
@@ -776,7 +811,7 @@ export default
       </th>
       <td>
         {{#if server.bEdit}}
-        <select class="form-control" c-model="server.['parent']" c-json>{{#each servers}}<option value="{{json .}}">{{name}}</option>{{/each}}</select>
+        <select class="form-control" c-model="server['parent']" c-json>{{#each servers}}<option value="{{json .}}">{{name}}</option>{{/each}}</select>
         {{else}}
         {{#with (lookup server 'parent')}}<a href="#/Servers/{{id}}">{{name}}</a>{{/with}}
         {{/if}}
@@ -1085,7 +1120,7 @@ export default
       {{#each server.contacts}}
       <tr>
         {{#if bEdit}}
-          <td><input type="text" class="form-control" c-model="server.contacts.[{{@key}}].userid" placeholder="User ID"></td>
+          <td><input type="text" class="form-control" c-model="server.contacts[{{@key}}].userid" placeholder="User ID"></td>
           <td><select class="form-control" c-model="server.contacts.[{{@key}}].type" c-json>{{#each @root.contact_types}}<option value="{{json .}}">{{type}}</option>{{/each}}</select></td>
           <td><select class="form-control" c-model="server.contacts.[{{@key}}].notify" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></td>
           <td><select class="form-control" c-model="server.contacts.[{{@key}}].physical_access" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></td>
