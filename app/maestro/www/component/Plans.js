@@ -529,7 +529,7 @@ export default
     {
       if (c.isValid())
       {
-        s.planName = s.planType.v + '_' + ((s.planType.v == 'a')?s.planApplication.v.id:s.userid));
+        s.planName = s.planType.v + '_' + ((s.planType.v == 'a')?s.planApplication.v.id:s.userid);
         let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'planAdd', Request: {Plan: s.planName}});
         let error = {};
         if (c.wsResponse(response, error))
