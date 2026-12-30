@@ -229,56 +229,68 @@ export default
     s.flowEditor = () =>
     {
       let script = document.getElementById('script');
-      if (s.strFlow != '' && c.isDefined(script) && c.isObject(script) && c.isDefined(script.value))
+      let box = document.getElementById('editor-box');
+      let handle = document.getElementById('resize-handle');
+      if (s.strFlow != '' && script && box && handle && c.isDefined(script.value))
       {
-        CodeMirror.commands.save = (cm) =>
+        if (!s.editor || s.editor.getTextArea() !== script)
         {
-          s.flowUpdate();
-          cm.openNotification('"'+s.strFlow+'" '+((document.getElementById('script').value.match(/\n|\n/g) || []).length+1)+'L, '+document.getElementById('script').value.length+'B written');
-        };
-        s.editor = CodeMirror.fromTextArea(document.getElementById('script'),
-        {
-          foldGutter: true,
-          gutters: ['CodeMirror-foldgutter', 'CodeMirror-linenumbers', 'CodeMirror-lint-markers'],
-          indentUnit: 0,
-          keyMap: s.editorKeyMap,
-          lineNumbers: true,
-          lint:
+          s.resizeObserver?.disconnect();
+          CodeMirror.commands.save = (cm) =>
           {
-            getAnnotations: s.getAnnotations,
-            async: false,
-            delay: 300
-          },
-          matchBrackets: true,
-          mode: "javascript",
-          tabSize: 2,
-          theme: 'dracula'
-        });
-        let resizeObserver = new ResizeObserver(() =>
-        {
-          s.editor.refresh();
-        });
-        resizeObserver.observe(document.getElementById('editor-box'));
-        let box = document.getElementById("editor-box");
-        let handle = document.getElementById("resize-handle");
-        let startY, startHeight;
-        handle.addEventListener('pointerdown', (event) =>
-        {
-          event.preventDefault();
-          startY = event.clientY;
-          startHeight = box.getBoundingClientRect().height;
-          handle.setPointerCapture(event.pointerId);
-        });
-        handle.addEventListener('pointermove', (event) =>
-        {
-          if (!handle.hasPointerCapture(event.pointerId))
+            s.flowUpdate();
+            let val = cm.getValue();
+            cm.openNotification('"' + s.strFlow + '" ' + ((val.match(/\n/g) || []).length + 1) + 'L, ' + val.length + 'B written');
+          };
+          s.editor = CodeMirror.fromTextArea(script,
           {
-            return;
-          }
-          let newHeight = Math.max(150, startHeight + event.clientY - startY);
-          box.style.height = newHeight + "px";
-          s.editor.refresh();
-        });
+            foldGutter: true,
+            gutters: ['CodeMirror-foldgutter', 'CodeMirror-linenumbers', 'CodeMirror-lint-markers'],
+            indentUnit: 0,
+            keyMap: s.editorKeyMap,
+            lineNumbers: true,
+            lint:
+            {
+              getAnnotations: s.getAnnotations,
+              async: false,
+              delay: 300
+            },
+            matchBrackets: true,
+            mode: 'javascript',
+            tabSize: 2,
+            theme: 'dracula'
+          });
+          s.resizeObserver = new ResizeObserver(() =>
+          {
+            s.editor?.refresh();
+          });
+          s.resizeObserver.observe(box);
+          let startY, startHeight;
+          handle.addEventListener('pointerdown', (event) =>
+          {
+            event.preventDefault();
+            startY = event.clientY;
+            startHeight = box.getBoundingClientRect().height;
+            handle.setPointerCapture(event.pointerId);
+          });
+          handle.addEventListener('pointermove', (event) =>
+          {
+            if (!handle.hasPointerCapture(event.pointerId))
+            {
+              return;
+            }
+            let newHeight = Math.max(150, startHeight + event.clientY - startY);
+            box.style.height = newHeight + 'px';
+            s.editor?.refresh();
+          });
+        }
+      }
+      else
+      {
+        s.resizeObserver?.disconnect();
+        s.resizeObserver = null;
+        s.editor = null;
+        return;
       }
     };
     // ]]]
@@ -297,7 +309,7 @@ export default
         s['error'].v = '';
         s['flowStatus'].v = 'executing flow...';
         s.response.v = '';
-        let response = await c.flowRequest('radial', s.strPlan, s.strFlow, ((s.request?.v?.trim() != '')?JSON.parse(s.request.v):null));
+        let response = await c.flowRequest('radial', s.strPlan, s.strFlow, ((s.request?.v? && s.request.v.trim() != '')?JSON.parse(s.request.v):null));
         let error = {};
         s['flowStatus'].v = '';
         if (c.flowResponse(response, error))
@@ -593,11 +605,11 @@ export default
     {
       if (s.ps)
       {
-        s.psn = null;
+        let strFilter = (s.narrow?.v || '').toLowerCase();
         s.psn = [];
         for (let i = 0; i < s.ps.length; i++)
         {
-          if (s.ps[i].narrow.search(new RegExp(s.narrow.v, 'i')) != -1)
+          if (!strFilter || s.ps[i].narrow.toLowerCase().includes(strFilter))
           {
             s.psn.push(s.ps[i]);
           }
@@ -1382,7 +1394,7 @@ export default
               </div>
             </div>
           </div>
-          <b>Description<b>
+          <b>Description</b>
           <pre class="bg bg-primary-subtle border border-primary mt-2 p-2 rounded" style="white-space: pre-wrap;">{{{s.Description}}}</pre>
           <pre class="bg bg-secondary-subtle border border-secondary fw-bold text-warning mt-2 p-2 rounded" style="white-space: pre-wrap;">You are not authorized to view the request.</pre>
           {{/if}}
