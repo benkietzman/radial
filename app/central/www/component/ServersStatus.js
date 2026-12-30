@@ -50,93 +50,112 @@ export default
     // [[[ monitor()
     s.monitor = async () =>
     {
-      for (let i = 0; i < s.servers.length; i++)
+      if (c.isArray(s.servers) && s.servers.length > 0 && c.name == 'ServersStatus')
       {
-        if (s.servers[i].name)
+        let requestId = s.monitorRequestId = (s.monitorRequestId || 0) + 1;
+        let servers = s.servers;
+        let isStale = () => (requestId !== s.monitorRequestId || c.name != 'ServersStatus');
+        s.info.v = 'Updating server status...';
+        s.u();
+        await Promise.all(servers.map(async (server) =>
         {
-          s.info.v = 'Retrieving status for server '+s.servers[i].name+'...';
-          let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorSystem', Request: {server: s.servers[i].name, i: i}});
-          let error = {};
-          s.info.v = null;
-          if (c.wsResponse(response, error))
+          if (server.name && !isStale())
           {
-            let i = response.Request.i;
-            s.servers[i].monitor = response.Response;
-            if (c.isObject(s.servers[i].monitor))
+            let systemAlarms = [];
+            let processAlarms = [];
+            let loadSystem = async () =>
             {
-              if (c.isObject(s.servers[i].monitor.data))
+              let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorSystem', Request: {server: server.name}});
+              if (!isStale())
               {
-                s.servers[i].monitor.data.cpuUsage = Math.round(s.servers[i].monitor.data.cpuUsage);
-                s.servers[i].monitor.data.mainUsage = Math.round(s.servers[i].monitor.data.mainUsed * 100 / s.servers[i].monitor.data.mainTotal);
-                s.servers[i].monitor.data.swapUsage = Math.round(s.servers[i].monitor.data.swapUsed * 100 / s.servers[i].monitor.data.swapTotal);
-              }
-              s.servers[i].alarms = [];
-              if (s.servers[i].monitor.alarms)
-              { 
-                s.servers[i].alarms.push(s.servers[i].monitor.alarms);
-              }
-            }
-            s.info.v = 'Retrieving applications for server '+s.servers[i].name+'...';
-            let res = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select distinct a.id, a.name, b.id application_server_id from application a, application_server b, application_server_detail c where a.id=b.application_id and b.id=c.application_server_id and b.server_id = '+s.servers[i].id+' and c.daemon is not null and c.daemon != \'\' order by a.name', Request: {i: i}});
-            let err = {};
-            s.info.v = null;
-            if (c.wsResponse(res, err))
-            {
-              let i = res.Request.i;
-              s.servers[i].applications = res.Response;
-              for (let j = 0; j < s.servers[i].applications.length; j++)
-              {
-                s.info.v = 'Retrieving processes for application '+s.servers[i].applications[j].name+' for server '+s.servers[i].name+'...';
-                let resDaemon = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select daemon from application_server_detail where application_server_id = '+s.servers[i].applications[j].application_server_id+' and daemon is not null and daemon != \'\' order by daemon', Request: {i: i, j: j}});
-                let errDaemon = {};
-                s.info.v = null;
-                if (c.wsResponse(resDaemon, errDaemon))
+                let error = {};
+                if (c.wsResponse(response, error))
                 {
-                  let i = resDaemon.Request.i;
-                  let j = resDaemon.Request.j;
-                  s.servers[i].applications[j].daemons = resDaemon.Response;
-                  for (let k = 0; k < s.servers[i].applications[j].daemons.length; k++)
+                  server.monitor = response.Response;
+                  if (c.isObject(server.monitor))
                   {
-                    s.info.v = 'Retrieving status for process '+s.servers[i].applications[j].daemons[k].daemon+' for application '+s.servers[i].applications[j].name+' for server '+s.servers[i].name+'...';
-                    let resProcess = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorProcess', Request: {server: s.servers[i].name, process: s.servers[i].applications[j].daemons[k].daemon, i: i, j: j, k: k}});
-                    let errProcess = {};
-                    s.info.v = null;
-                    if (c.wsResponse(resProcess, errProcess))
+                    if (c.isObject(server.monitor.data))
                     {
-                      let i = resProcess.Request.i;
-                      let j = resProcess.Request.j;
-                      let k = resProcess.Request.k;
-                      s.servers[i].applications[j].daemons[k].monitor = resProcess.Response;
-                      if (s.servers[i].applications[j].daemons[k].monitor.alarms)
-                      {
-                        s.servers[i].alarms.push(s.servers[i].applications[j].daemons[k].monitor.alarms);
-                      }
-                      s.u();
+                      server.monitor.data.cpuUsage = Math.round(server.monitor.data.cpuUsage);
+                      server.monitor.data.mainUsage = ((server.monitor.data.mainTotal > 0)?Math.round(server.monitor.data.mainUsed * 100 / server.monitor.data.mainTotal):0);
+                      server.monitor.data.swapUsage = ((server.monitor.data.swapTotal > 0)?Math.round(server.monitor.data.swapUsed * 100 / server.monitor.data.swapTotal):0);
                     }
-                    else
+                    if (server.monitor.alarms)
                     {
-                      c.pushErrorMessage(errProcess.message);
+                      systemAlarms.push(server.monitor.alarms);
                     }
                   }
-                  s.u();
                 }
                 else
                 {
-                  c.pushErrorMessage(errDaemon.message);
+                  c.pushErrorMessage(error.message);
                 }
               }
+            };
+            let loadApplications = async () =>
+            {
+              let res = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select distinct a.id, a.name, b.id application_server_id from application a, application_server b, application_server_detail c where a.id=b.application_id and b.id=c.application_server_id and b.server_id = '+server.id+' and c.daemon is not null and c.daemon != \'\' order by a.name'});
+              if (!isStale())
+              {
+                let err = {};
+                if (c.wsResponse(res, err))
+                {
+                  server.applications = (Array.isArray(res.Response)?res.Response:[]);
+                  await Promise.all(server.applications.map(async (application) =>
+                  {
+                    let resDaemon = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select daemon from application_server_detail where application_server_id = '+application.application_server_id+' and daemon is not null and daemon != \'\' order by daemon'});
+                    if (!isStale())
+                    {
+                      let errDaemon = {};
+                      if (c.wsResponse(resDaemon, errDaemon))
+                      {
+                        application.daemons = (Array.isArray(resDaemon.Response)?resDaemon.Response:[]);
+                        await Promise.all(application.daemons.map(async (daemon) =>
+                        {
+                          let resProcess = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorProcess', Request: {server: server.name, process: daemon.daemon}});
+                          if (!isStale())
+                          {
+                            let errProcess = {};
+                            if (c.wsResponse(resProcess, errProcess))
+                            {
+                              daemon.monitor = resProcess.Response;
+                              if (c.isObject(daemon.monitor) && daemon.monitor.alarms)
+                              {
+                                processAlarms.push(daemon.monitor.alarms);
+                              }
+                            }
+                            else
+                            {
+                              c.pushErrorMessage(errProcess.message);
+                            }
+                          }
+                        }));
+                      }
+                      else
+                      {
+                        c.pushErrorMessage(errDaemon.message);
+                      }
+                    }
+                  }));
+                }
+                else
+                {
+                  c.pushErrorMessage(err.message);
+                }
+              }
+            };
+            await Promise.all([loadSystem(), loadApplications()]);
+            if (!isStale())
+            {
+              server.alarms = [...systemAlarms, ...processAlarms];
               s.u();
             }
-            else
-            {
-              c.pushErrorMessage(err.message);
-            }
-            s.u();
           }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
+        }));
+        if (!isStale())
+        {
+          s.info.v = null;
+          s.u();
         }
       }
     };
