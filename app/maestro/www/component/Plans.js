@@ -623,7 +623,7 @@ export default
     };  
     // ]]]
     // [[[ running()
-    s.running = async () =>
+    s.running = async (bPartial = false) =>
     {
       let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'running', Request: {Plan: s.strPlan}});
       let error = {};
@@ -649,7 +649,14 @@ export default
       {
         c.pushErrorMessage(error.message);
       }
-      s.u();
+      if (bPartial)
+      {
+        c.updatePartial('templateRunning', 'Plans', templateRunning);
+      }
+      else
+      {
+        s.u();
+      }
     };
     // ]]]
     // [[[ schedule
@@ -973,9 +980,16 @@ export default
     }, 'Plans');
     c.attachEvent('commonWsMessage_Maestro', (data) =>
     {
-      if (data.detail && data.detail.Action && (data.detail.Action == 'accessRemove' || data.detail.Action == 'accessRequest' || data.detail.Action == 'accessRequestApprove' || data.detail.Action == 'accessRequestCancel' || data.detail.Action == 'accessRequestDeny' || data.detail.Action == 'planAdd' || data.detail.Action == 'planRemove' || data.detail.Action == 'flowAdd' || data.detail.Action == 'flowExec' || data.detail.Action == 'flowRemove' || data.detail.Action == 'flowUpdate' || data.detail.Action == 'scheduleAdd' || data.detail.Action == 'scheduleRemove' || data.detail.Action == 'scheduleUpdate' || data.detail.Action == 'serviceAdd' || data.detail.Action == 'serviceRemove' || data.detail.Action == 'serviceUpdate') && !s.strFlow && !s.strSchedule && !s.strService)
+      if (data.detail && data.detail.Action && (data.detail.Action == 'accessRemove' || data.detail.Action == 'accessRequest' || data.detail.Action == 'accessRequestApprove' || data.detail.Action == 'accessRequestCancel' || data.detail.Action == 'accessRequestDeny' || data.detail.Action == 'planAdd' || data.detail.Action == 'planRemove' || data.detail.Action == 'flowAdd' || data.detail.Action == 'flowExec' || data.detail.Action == 'flowRemove' || data.detail.Action == 'flowUpdate' || data.detail.Action == 'scheduleAdd' || data.detail.Action == 'scheduleRemove' || data.detail.Action == 'scheduleUpdate' || data.detail.Action == 'serviceAdd' || data.detail.Action == 'serviceRemove' || data.detail.Action == 'serviceUpdate'))
       {
-        s.init();
+        if (!s.strFlow && !s.strSchedule && !s.strService)
+        {
+          s.init();
+        }
+        else if (data.detail.Action == 'flowExec')
+        {
+          s.running(true);
+        }
       }
     }, 'Plans');
     // ]]]
@@ -1223,44 +1237,7 @@ export default
     </div>
     <!-- ]]] -->
     <!-- [[[ running -->
-    <div class="col-auto">
-      <div class="card border border-secondary mb-2 mt-3">
-        <div class="card-header bg bg-secondary fw-bold text-center text-nowrap" c-click="collapseExpand('running')" style="cursor: row-resize;">
-          Running
-        </div>
-        {{#if expand.running}}
-        <div class="card-body bg bg-secondary-subtle">
-          <div class="table-responsive">
-            <table class="table table-sm table-condensed table-striped" style="--bs-table-bg: transparent;">
-            <thead>
-              <tr>
-                <td>Node</td>
-                <td>Flow</td>
-                <td>Thread</td>
-                <td>Started</td>
-                <td>Status</td>
-                <td></td>
-              </tr>
-            </thead>
-            <tbody>
-              {{#each r}}
-              <tr>
-                <td>{{Node}}</td>
-                <td><a href="#/Plans/{{Plan}}/Flow/{{Flow}}">{{Flow}}</a></td>
-                <td>{{Thread}}</td>
-                <td>{{datetime Time}}</td>
-                <td class="text-{{#ifCond Status "==" "running"}}success{{else}}danger{{/ifCond}}">{{Status}}</td>
-                <td><button class="btn btn-sm btn-danger bi bi-trash" c-click="kill({{@key}})"> Kill</button></td>
-              </tr>
-              {{/each}}
-            </tbody>
-            </table>
-          </div>
-        </div>
-        {{/if}}
-        <div class="card-footer">
-        </div>
-      </div>
+    <div id="templateRunning" class="col-auto">
     </div>
     <!-- ]]] -->
     <!-- [[[ flow -->
@@ -1538,6 +1515,47 @@ export default
   </div>
   {{/if}}
   <!-- ]]] -->
+  `,
+  // ]]]
+  // [[[ templateRunning
+  templateRunning: `
+  <div class="card border border-secondary mb-2 mt-3">
+    <div class="card-header bg bg-secondary fw-bold text-center text-nowrap" c-click="collapseExpand('running')" style="cursor: row-resize;">
+      Running
+    </div>
+    {{#if expand.running}}
+    <div class="card-body bg bg-secondary-subtle">
+      <div class="table-responsive">
+        <table class="table table-sm table-condensed table-striped" style="--bs-table-bg: transparent;">
+        <thead>
+          <tr>
+            <td>Node</td>
+            <td>Flow</td>
+            <td>Thread</td>
+            <td>Started</td>
+            <td>Status</td>
+            <td></td>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each r}}
+          <tr>
+            <td>{{Node}}</td>
+            <td><a href="#/Plans/{{Plan}}/Flow/{{Flow}}">{{Flow}}</a></td>
+            <td>{{Thread}}</td>
+            <td>{{datetime Time}}</td>
+            <td class="text-{{#ifCond Status "==" "running"}}success{{else}}danger{{/ifCond}}">{{Status}}</td>
+            <td><button class="btn btn-sm btn-danger bi bi-trash" c-click="kill({{@key}})"> Kill</button></td>
+          </tr>
+          {{/each}}
+        </tbody>
+        </table>
+      </div>
+    </div>
+    {{/if}}
+    <div class="card-footer">
+    </div>
+  </div>
   `
   // ]]]
 }
