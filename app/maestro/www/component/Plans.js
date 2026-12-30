@@ -651,7 +651,7 @@ export default
       }
       if (bPartial)
       {
-        c.updatePartial('templateRunning', 'Plans', templateRunning);
+        c.updatePartial('templateRunning', 'Plans', this.templateRunning);
       }
       else
       {
@@ -914,6 +914,7 @@ export default
     s.u = () =>
     {
       c.update('Plans');
+      c.updatePartial('templateRunning', 'Plans', this.templateRunning);
       s.flowEditor();
     },
     // ]]]
