@@ -90,7 +90,7 @@ export default
           }
           if (c.isDefined(response.Response.Row) && c.isDefined(response.Response.Col) && i == response.Response.Row && response.Response.Screen[i].length > response.Response.Col)
           {
-            strScreen += response.Response.Screen[i].substr(0, response.Response.Col) + '<span style="background: green; color: black;">' + response.Response.Screen[i].substr(response.Response.Col, 1) + '</span>' + response.Response.Screen[i].substr((response.Response.Col + 1), (response.Response.Screen[i].length - (response.Response.Col + 1)));
+            strScreen += response.Response.Screen[i].substring(0, response.Response.Col) + '<span style="background: green; color: black;">' + response.Response.Screen[i].substring(response.Response.Col, (response.Response.Col.length + 1)) + '</span>' + response.Response.Screen[i].substring(response.Response.Col + 1);
           }
           else
           {
@@ -99,10 +99,10 @@ export default
         }
         if (strScreen != '')
         {
-          s.screen = strScreen;
+          s.screen.v = strScreen;
         }
         s.u();
-        document.getElementById('input').focus();
+        document.getElementById('input')?.focus();
       }
     };
     // ]]]
@@ -161,100 +161,15 @@ export default
       }
     };
     // ]]]
-    // [[[ sendEnter()
-    s.sendEnter = async () =>
+    // [[[ sendAction()
+    s.sendAction = async (strFunction, strData) =>
     {
-      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'enter', Request: {Session: s.strSession, Wait: true}});
-      let error = {};
-      if (c.wsResponse(response, error))
+      let request = {Interface: 'terminal', 'Function': strFunction, Request: {Session: s.strSession, Wait: true}};
+      if (strData)
       {
-        s.process(response);
+        request.Request.Data = strData;
       }
-      else
-      {
-        c.pushErrorMessage(error.message);
-      }
-    };
-    // ]]]
-    // [[[ sendEscape()
-    s.sendEscape = async () =>
-    {
-      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'escape', Request: {Session: s.strSession, Wait: true}});
-      let error = {};
-      if (c.wsResponse(response, error))
-      {
-        s.process(response);
-      }
-      else
-      {
-        c.pushErrorMessage(error.message);
-      }
-    };
-    // ]]]
-    // [[[ sendFunction()
-    s.sendFunction = async (nValue) =>
-    {
-      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'function', Request: {Session: s.strSession, Data: nValue, Wait: true}});
-      let error = {};
-      if (c.wsResponse(response, error))
-      {
-        s.process(response);
-      }
-      else
-      {
-        c.pushErrorMessage(error.message);
-      }
-    };
-    // ]]]
-    // [[[ sendKeypadEnter()
-    s.sendKeypadEnter = async () =>
-    {
-      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'keypadEnter', Request: {Session: s.strSession, Wait: true}});
-      let error = {};
-      if (c.wsResponse(response, error))
-      {
-        s.process(response);
-      }
-      else
-      {
-        c.pushErrorMessage(error.message);
-      }
-    };
-    // ]]]
-    // [[[ sendShiftFunction()
-    s.sendShiftFunction = async (nValue) =>
-    {
-      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'shiftFunction', Request: {Session: s.strSession, Data: nValue, Wait: true}});
-      let error = {};
-      if (c.wsResponse(response, error))
-      {
-        s.process(response);
-      }
-      else
-      {
-        c.pushErrorMessage(error.message);
-      }
-    };
-    // ]]]
-    // [[[ sendTab()
-    s.sendTab = async () =>
-    {
-      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'tab', Request: {Session: s.strSession, Wait: true}});
-      let error = {};
-      if (c.wsResponse(response, error))
-      {
-        s.process(response);
-      }
-      else
-      {
-        c.pushErrorMessage(error.message);
-      }
-    };
-    // ]]]
-    // [[[ wait()
-    s.wait = async () =>
-    {
-      let response = await c.wsRequest('radial', {Interface: 'terminal', 'Function': 'wait', Request: {Session: s.strSession, Wait: true}});
+      let response = await c.wsRequest('radial', request);
       let error = {};
       if (c.wsResponse(response, error))
       {
@@ -274,7 +189,6 @@ export default
   // ]]]
   // [[[ template
   template: `
-  <div c-model="info" class="text-warning"></div>
   <div class="row">
     <div class="col-md-6">
       <div id="screen" style="background: black; color: green; display: inline-block; font-family: monospace; font-size: 11px; height: 420px; margin: 0px; max-height: 420px; max-width: 640px; overflow: auto; padding: 10px; white-space: pre; width: 640px;" c-model="screen"></div>
@@ -282,14 +196,14 @@ export default
         <div class="row">
           {{#each nums}}
           <div class="col-md-1">
-            <button class="btn btn-sm btn-secondary" c-click="sendFunction({{.}})">F{{.}}{{#ifCond . "<" "10"}}&nbsp;{{/ifCond}}</button>
+            <button class="btn btn-sm btn-secondary" c-click="sendAction('function', {{.}})">F{{.}}{{#ifCond . "<" "10"}}&nbsp;{{/ifCond}}</button>
           </div>
           {{/each}}
         </div>
         <div class="row">
           {{#each nums}}
           <div class="col-md-1">
-            <button class="btn btn-sm btn-secondary" c-click="sendShiftFunction(({{.}}))">F{{add . 10}}</button>
+            <button class="btn btn-sm btn-secondary" c-click="sendAction('shiftFunction', {{.}})">F{{add . 10}}</button>
           </div>
           {{/each}}
         </div>
@@ -327,26 +241,26 @@ export default
       </div>
       <div class="row" style="margin-top: 10px;">
         <div class="col-auto">
-          <button class="btn btn-sm btn-secondary" c-click="sendEnter()">Enter</button>
+          <button class="btn btn-sm btn-secondary" c-click="sendAction('enter')">Enter</button>
         </div>
         <div class="col-auto">
-          <button class="btn btn-sm btn-secondary" c-click="sendKeypadEnter()">Enter (Keypad)</button>
+          <button class="btn btn-sm btn-secondary" c-click="sendAction('keypadEnter')">Enter (Keypad)</button>
         </div>
         <div class="col-auto">
-          <button class="btn btn-sm btn-secondary" c-click="sendEscape()">Escape</button>
+          <button class="btn btn-sm btn-secondary" c-click="sendAction('escape')">Escape</button>
         </div>
       </div>
       <div class="row" style="margin-top: 10px;">
         <div class="col-auto">
-          <button class="btn btn-sm btn-secondary" c-click="sendTab()">Tab</button>
+          <button class="btn btn-sm btn-secondary" c-click="sendAction('tab')">Tab</button>
         </div>
         <div class="col-auto">
-          <button class="btn btn-sm btn-secondary" c-click="wait()">Wait</button>
+          <button class="btn btn-sm btn-secondary" c-click="sendAction('wait')">Wait</button>
         </div>
       </div>
       <div class="row" style="margin-top: 10px;">
         <div class="col">
-          <div class="input-group input-group-sm"><input type="text" class="form-control" id="input" c-model="input" c-keyup="send()" placeholder="type here..."></div>
+          <div class="input-group input-group-sm"><input type="text" class="form-control" id="input" c-model="input" c-keyup="send(event)" placeholder="type here..."></div>
         </div>
       </div>
     </div>
