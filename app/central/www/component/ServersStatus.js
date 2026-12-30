@@ -28,6 +28,8 @@ export default
     // [[[ loadServers()
     s.loadServers = async () =>
     {
+      s.monitorRequestId = (s.monitorRequestId || 0) + 1;
+      c.removeInterval('ServersStatus', 'monitor');
       s.servers = null;
       s.u();
       s.info.v = 'Retrieving servers...';
@@ -37,7 +39,6 @@ export default
       if (c.wsResponse(response, error))
       {
         s.servers = response.Response;
-        s.u();
         c.addInterval('ServersStatus', 'monitor', s.monitor, 300000);
         s.monitor();
       }
@@ -45,6 +46,7 @@ export default
       {
         c.pushErrorMessage(error.message);
       }
+      s.u();
     };
     // ]]]
     // [[[ monitor()
