@@ -27,7 +27,6 @@ export default
       bNotified: false,
       contact_types: [{type: 'Primary Admin'}, {type: 'Backup Admin'}, {type: 'Primary Contact'}, {type: 'Contact'}],
       notifyApplications: a.m_noyes[0],
-      serverDetail: {delay: 0, min_processes: 0, max_processes: 0, min_image: 0, max_image: 0, min_resident: 0, max_resident: 0}
     });
     // ]]]
     // [[[ addContact()
@@ -66,7 +65,7 @@ export default
     // [[[ addServer()
     s.addServer = async () =>
     {
-      if (s.d.server && s.d.server?.name?.v?.trim() != '')
+      if (s.d.server?.name?.v?.trim() != '')
       {
         let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverAdd', Request: c.simplify(s.d.server)});
         let error = {};
@@ -429,7 +428,7 @@ export default
       }
       if (confirm('Are you sure you want to send this server notification?'))
       {
-        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverNotify', Request: {id: s.server.id, notification: s.notification.v}});
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverNotify', Request: {id: s.server.id, notification: s.notification.v, notifyApplications: s.notifyApplications.v}});
         let error = {};
         if (c.wsResponse(response, error))
         {
@@ -457,6 +456,10 @@ export default
         s.server.forms[key].active = null;
       }
       s.server.forms[strForm].active = 'active';
+      if (strForm != 'General')
+      {
+        c.removeInterval('Servers', 'monitorStatus');
+      }
       // [[[ General
       if (strForm == 'General')
       {
@@ -625,25 +628,33 @@ export default
     // [[[ monitorStatus()
     s.monitorStatus = async () =>
     {
-      if (s.server && s.server.name)
+      if (!s.list && s.server && s.server.name && s.server.forms?.General?.active)
       {
-        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorSystem', Request: {server: s.server.name}});
-        let error = {};
-        if (c.wsResponse(response, error))
+        let serverName = s.server.name;
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'monitorSystem', Request: {server: serverName}});
+        if (!s.list && s.server && s.server.name == serverName && s.server.forms?.General?.active)
         {
-          s.server.monitor = response.Response;
-          if (c.isObject(s.server.monitor) && c.isObject(s.server.monitor.data))
+          let error = {};
+          if (c.wsResponse(response, error))
           {
-            s.server.monitor.data.mainUsage = ((s.server.monitor.data.mainTotal > 0)?s.server.monitor.data.mainUsed * 100 / s.server.monitor.data.mainTotal:0);
-            s.server.monitor.data.swapUsage = ((s.server.monitor.data.swapTotal > 0)?s.server.monitor.data.swapUsed * 100 / s.server.monitor.data.swapTotal:0);
-            s.server.monitor.data.upTime = s.server.monitor.data.upTime / 60 / 60 / 24;
+            s.server.monitor = response.Response;
+            if (c.isObject(s.server.monitor) && c.isObject(s.server.monitor.data))
+            {
+              s.server.monitor.data.mainUsage = ((s.server.monitor.data.mainTotal > 0)?s.server.monitor.data.mainUsed * 100 / s.server.monitor.data.mainTotal:0);
+              s.server.monitor.data.swapUsage = ((s.server.monitor.data.swapTotal > 0)?s.server.monitor.data.swapUsed * 100 / s.server.monitor.data.swapTotal:0);
+              s.server.monitor.data.upTime = s.server.monitor.data.upTime / 60 / 60 / 24;
+            }
+            s.u();
           }
-          s.u();
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
+      }
+      else
+      {
+        c.removeInterval('Servers', 'monitorStatus');
       }
     };
     // ]]]
