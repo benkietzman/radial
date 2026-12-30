@@ -298,7 +298,7 @@ export default
     s.flowEditorKeyMap = (strKeyMap) =>
     {
       s.editorKeyMap = strKeyMap;
-      s.editor.setOption('keyMap', strKeyMap);
+      s.editor?.setOption('keyMap', strKeyMap);
     };
     // ]]]
     // [[[ flowExec()
