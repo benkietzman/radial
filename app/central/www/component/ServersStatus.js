@@ -34,19 +34,22 @@ export default
       s.u();
       s.info.v = 'Retrieving servers...';
       let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select a.id, a.name from server a, application_server b, application c where a.id=b.server_id and b.application_id=c.id and c.name = \'Central Monitor\' order by a.name'});
-      let error = {};
-      s.info.v = null;
-      if (c.wsResponse(response, error))
+      if (c.name == 'ServersStatus')
       {
-        s.servers = response.Response;
-        c.addInterval('ServersStatus', 'monitor', s.monitor, 300000);
-        s.monitor();
+        let error = {};
+        s.info.v = null;
+        if (c.wsResponse(response, error))
+        {
+          s.servers = response.Response;
+          c.addInterval('ServersStatus', 'monitor', s.monitor, 300000);
+          s.monitor();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+          s.u();
+        }
       }
-      else
-      {
-        c.pushErrorMessage(error.message);
-      }
-      s.u();
     };
     // ]]]
     // [[[ monitor()
