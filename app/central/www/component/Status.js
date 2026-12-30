@@ -149,7 +149,7 @@ export default
     };
     // ]]]
     // [[[ stat()
-    s.stat = () =>
+    s.stat = async () =>
     {
       let response = await c.wsRequest('radial', {Interface: 'status', 'Function': 'status'});
       let error = {};
