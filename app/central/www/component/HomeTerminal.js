@@ -165,7 +165,7 @@ export default
     s.sendAction = async (strFunction, strData) =>
     {
       let request = {Interface: 'terminal', 'Function': strFunction, Request: {Session: s.strSession, Wait: true}};
-      if (strData)
+      if (c.isDefined(strData) && !c.isNull(strData))
       {
         request.Request.Data = strData;
       }
