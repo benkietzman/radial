@@ -293,39 +293,42 @@ export default
           }
           return parentCache.get(parentId);
         };
-        await Promise.all(servers.map(async (server) =>
+        if (servers.length > 0)
         {
-          let tasks = [];
-          if (server.parent_id)
+          await Promise.all(servers.map(async (server) =>
           {
-            tasks.push(loadParent(server.parent_id).then((parent) =>
+            let tasks = [];
+            if (server.parent_id)
             {
-              if (parent && requestId === s.listRequestId)
+              tasks.push(loadParent(server.parent_id).then((parent) =>
               {
-                server.parent = parent;
+                if (parent && requestId === s.listRequestId)
+                {
+                  server.parent = parent;
+                }
+              }));
+            }
+            tasks.push((async () =>
+            {
+              let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByParentID', Request: {parent_id: server.id}});
+              if (requestId !== s.listRequestId)
+              {
+                return;
               }
-            }));
-          }
-          tasks.push((async () =>
-          {
-            let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serversByParentID', Request: {parent_id: server.id}});
-            if (requestId !== s.listRequestId)
-            {
-              return;
+              let err = {};
+              if (c.wsResponse(res, err))
+              {
+                server.children = res.Response;
+              }
+              else
+              {
+                c.pushErrorMessage(err.message);
+              }
             }
-            let err = {};
-            if (c.wsResponse(res, err))
-            {
-              server.children = res.Response;
-            }
-            else
-            {
-              c.pushErrorMessage(err.message);
-            }
-          }
-          )());
-          await Promise.all(tasks);
-        }));
+            )());
+            await Promise.all(tasks);
+          }));
+        }
         if (requestId !== s.listRequestId)
         {
           return;
