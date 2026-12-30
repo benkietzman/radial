@@ -26,14 +26,7 @@ export default
       d: {},
       bNotified: false,
       contact_types: [{type: 'Primary Admin'}, {type: 'Backup Admin'}, {type: 'Primary Contact'}, {type: 'Contact'}],
-      issue: {priority: '1'},
-      issueList: true,
-      login_types: [],
-      menu_accesses: [],
-      notify_priorities: [],
       notifyApplications: a.m_noyes[0],
-      onlyOpenIssues: 1,
-      package_types: [],
       serverDetail: {delay: 0, min_processes: 0, max_processes: 0, min_image: 0, max_image: 0, min_resident: 0, max_resident: 0}
     });
     // ]]]
@@ -73,7 +66,7 @@ export default
     // [[[ addServer()
     s.addServer = async () =>
     {
-      if (s.d.server && s.d.server.name.v && s.d.server.name.v.trim() != '')
+      if (s.d.server && s.d.server?.name?.v?.trim() != '')
       {
         let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverAdd', Request: c.simplify(s.d.server)});
         let error = {};
@@ -271,6 +264,9 @@ export default
         if (!c.wsResponse(response, error))
         {
           c.pushErrorMessage(error.message);
+          s.info.v = '';
+          s.u();
+          return;
         }
         let servers = response.Response;
         s.servers = servers;
@@ -741,7 +737,7 @@ export default
   <div c-model="info" class="text-warning"></div>
   <nav class="container navbar navbar-expand-lg navbar-dark bg-dark bg-gradient">
     <div class="container-fluid">
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#srvnavigationbar" aria-controls="srvnavigationbar" aria-expanded="false", aria-label="Toggle navigation">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#srvnavigationbar" aria-controls="srvnavigationbar" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="srvnavigationbar">
@@ -1055,7 +1051,7 @@ export default
       <table class="table table-condensed table-striped">
         {{#each server.monitor.data.partitions}}
         <tr>
-          <th>{{@key}}</td>
+          <th>{{@key}}</th>
           <td>
             <div class="progress" style="width: 200px;">
               <div class="progress-bar" role="progressbar" aria-valuenow="{{.}}" aria-valuemin="0" aria-valuemax="100" style="width: {{numberShort . 0}}%;">
@@ -1121,9 +1117,9 @@ export default
       <tr>
         {{#if bEdit}}
           <td><input type="text" class="form-control" c-model="server.contacts[{{@key}}].userid" placeholder="User ID"></td>
-          <td><select class="form-control" c-model="server.contacts.[{{@key}}].type" c-json>{{#each @root.contact_types}}<option value="{{json .}}">{{type}}</option>{{/each}}</select></td>
-          <td><select class="form-control" c-model="server.contacts.[{{@key}}].notify" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></td>
-          <td><select class="form-control" c-model="server.contacts.[{{@key}}].physical_access" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></td>
+          <td><select class="form-control" c-model="server.contacts[{{@key}}].type" c-json>{{#each @root.contact_types}}<option value="{{json .}}">{{type}}</option>{{/each}}</select></td>
+          <td><select class="form-control" c-model="server.contacts[{{@key}}].notify" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></td>
+          <td><select class="form-control" c-model="server.contacts[{{@key}}].physical_access" c-json>{{#each @root.a.m_noyes}}<option value="{{json .}}">{{name}}</option>{{/each}}</select></td>
         {{else}}
           <td style="white-space:nowrap;"><a href="#/Users/{{user_id}}">{{last_name}}, {{first_name}}</a> <small>({{userid}})</small></td>
           <td style="white-space:nowrap;">{{type.type}}</td>
@@ -1150,7 +1146,7 @@ export default
   <div class="table-responsive">
     <table class="table table-condensed table-striped">
       <tr>
-        <th style="width: 100%;">Server</th>
+        <th style="width: 100%;">Group</th>
         {{#if server.bAdmin}}
         <th colspan="2"></th>
         {{/if}}
