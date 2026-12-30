@@ -529,7 +529,7 @@ export default
     {
       if (c.isValid())
       {
-        s.planName = s.planType.v + '_' + ((s.planType.v == 'a')?s.planApplication.v.id:((s.planType.v == 'p')?s.planName.v:s.userid));
+        s.planName = s.planType.v + '_' + ((s.planType.v == 'a')?s.planApplication.v.id:s.userid));
         let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'planAdd', Request: {Plan: s.planName}});
         let error = {};
         if (c.wsResponse(response, error))
@@ -749,7 +749,7 @@ export default
       if (c.isValid())
       {
         let strSched = s.s.Sched.v;
-        if (s.s.Cron.v != '1' && strSched != '')
+        if (s.s.Cron.v != '1' && strSched !== '')
         {
           let nIndex;
           if ((nIndex = strSched.indexOf(' ')) != -1)
@@ -766,7 +766,7 @@ export default
             strSched = '';
           }
         }
-        if (strSched != '')
+        if (strSched !== '')
         {
           s['scheduleStatus'].v = '';
           let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'scheduleUpdate', Request: {Plan: s.strPlan, Schedule: s.strSchedule, Enabled: s.s.Enabled.v, Flow: s.s.Flow.v, Cron: s.s.Cron.v, Sched: strSched, Description: s.s.Description.v, Request: s.s.Request.v}});
