@@ -66,7 +66,7 @@ export default
     };
     // ]]]
     // [[[ init()
-    s.init = () =>
+    s.init = async () =>
     {
       s.info.v = 'Initializing...';
       s.bDeveloper = c.isGlobalAdmin();
