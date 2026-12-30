@@ -65,7 +65,7 @@ export default
     // [[[ addServer()
     s.addServer = async () =>
     {
-      if (s.d.server?.name?.v?.trim() != '')
+      if (s.d.server && s.d.server.name && s.d.server?.name?.v?.trim() != '')
       {
         let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'serverAdd', Request: c.simplify(s.d.server)});
         let error = {};
@@ -1091,7 +1091,7 @@ export default
   <div class="table-responsive">
     <table class="table table-condensed table-striped">
       <tr>
-        <th>Application</td>
+        <th>Application</th>
       </tr>
       {{#each server.applications}}
       <tr style="{{style}}">
