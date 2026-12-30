@@ -59,7 +59,7 @@ export default
         .catch(error =>
         {
           s.modalPasskeysInfo.v = null;
-          s.modalPasskeysMessage.v = error;
+          s.modalPasskeysMessage.v = error?.message || String(error);
         });
       }
       else
@@ -311,10 +311,10 @@ export default
     s.passkeys = async () =>
     {   
       s.modalPasskeys = null;
-      s.modalPasskeysInfo = 'Retrieving passkeys...';
+      s.modalPasskeysInfo.v = 'Retrieving passkeys...';
       let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userPasskeys', Request: {person_id: s.user.id}});
       let error = {};
-      s.modalPasskeysInfo = null;
+      s.modalPasskeysInfo.v = null;
       if (c.wsResponse(response, error))
       {
         s.modalPasskeys = response.Response;
@@ -322,7 +322,7 @@ export default
       }
       else
       {
-        s.modalPasskeysMessage = error.message;
+        s.modalPasskeysMessage.v = error.message;
       }
     };
     // ]]]
@@ -1031,7 +1031,7 @@ export default
               {{#if user.bAdmin}}
               <tr>
                 <td><input type="text" class="form-control" c-model="passkey.name"></td>
-                <td colspan="2">{{^if bEdit}}<button class="btn btn-sm btn-success bi bi-plus-circle" c-click="addPasskey()" title="Add"></button>{{/if}}</td>
+                <td colspan="2"><button class="btn btn-sm btn-success bi bi-plus-circle" c-click="addPasskey()" title="Add"></button></td>
               </tr>
               {{/if}}
               {{#each modalPasskeys}}
