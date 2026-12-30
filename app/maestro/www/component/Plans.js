@@ -309,7 +309,7 @@ export default
         s['error'].v = '';
         s['flowStatus'].v = 'executing flow...';
         s.response.v = '';
-        let response = await c.flowRequest('radial', s.strPlan, s.strFlow, ((s.request?.v? && s.request.v.trim() != '')?JSON.parse(s.request.v):null));
+        let response = await c.flowRequest('radial', s.strPlan, s.strFlow, ((s.request?.v && s.request.v.trim() != '')?JSON.parse(s.request.v):null));
         let error = {};
         s['flowStatus'].v = '';
         if (c.flowResponse(response, error))
