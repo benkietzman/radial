@@ -973,7 +973,7 @@ export default
         <div class="card-body bg bg-warning-subtle">
           {{#isLocalAdmin "Maestro"}}
           <div class="input-group input-group-sm flex-nowrap mt-2">
-            <span class="input-group-text bg-secondary border bordrer-secondary">Access</span>
+            <span class="input-group-text bg-secondary border border-secondary">Access</span>
             <select class="form-select bg bg-secondary-subtle border border-warning-subtle" c-model="typeName" c-change="getAccesses()" style="flex-grow: 0; flex-basis: 100px;"><option value="application">application</option><option value="core">core</option><option value="user">user</option></select>
             <select class="form-select bg bg-secondary-subtle border border-warning-subtle" c-model="accessName" c-change="getScopes()" style="flex-grow: 0; flex-basis: 100px;">{{#each ../access}}<option value="{{ID}}">{{Owner}}</option>{{/each}}</select>
             <select class="form-select bg bg-secondary-subtle border border-warning-subtle" c-model="scopeName" style="flex-grow: 0; flex-basis: 100px;">{{#each ../scopes}}<option value="{{.}}">{{.}}</option>{{/each}}</select>
@@ -1106,7 +1106,7 @@ export default
         <div class="card-body bg bg-success-subtle">
           {{#if p.edit}}
           <div class="input-group input-group-sm flex-nowrap mt-2">
-            <span class="input-group-text bg bg-secondary border bordrer-secondary">Flow</span>
+            <span class="input-group-text bg bg-secondary border border-secondary">Flow</span>
             <input type="text" class="form-control bg bg-secondary-subtle border border-success-subtle" c-model="flowName" style="flex-grow: 0; flex-basis: 100px;">
             <button class="btn btn-success bi bi-plus-circle text-nowrap" c-click="flowAdd()" title="Add Flow"> Add</button>
           </div>
@@ -1139,7 +1139,7 @@ export default
         <div class="card-body bg bg-primary-subtle">
           {{#if p.edit}}
           <div class="input-group input-group-sm flex-nowrap mt-2">
-            <span class="input-group-text bg bg-secondary border bordrer-secondary">Schedule</span>
+            <span class="input-group-text bg bg-secondary border border-secondary">Schedule</span>
             <input type="text" class="form-control bg bg-secondary-subtle border border-primary-subtle" c-model="scheduleName" style="flex-grow: 0; flex-basis: 100px;">
             <button class="btn btn-primary bi bi-plus-circle text-nowrap" c-click="scheduleAdd()" title="Add Schedule"> Add</button>
           </div>
@@ -1172,7 +1172,7 @@ export default
         <div class="card-body bg bg-info-subtle">
           {{#if p.edit}}
           <div class="input-group input-group-sm flex-nowrap mt-2">
-            <span class="input-group-text bg bg-secondary border bordrer-secondary">Service</span>
+            <span class="input-group-text bg bg-secondary border border-secondary">Service</span>
             <input type="text" class="form-control bg bg-secondary-subtle border border-info-subtle" c-model="serviceName" style="flex-grow: 0; flex-basis: 100px;">
             <button class="btn btn-info bi bi-plus-circle text-nowrap" c-click="serviceAdd()" title="Add Service"> Add</button>
           </div>
@@ -1270,7 +1270,7 @@ export default
           <div class="row">
             <div class="col-auto">
               <div class="input-group input-group-sm flex-nowrap mb-2">
-                <span class="input-group-text bg bg-secondary border bordrer-secondary">Editor</span>
+                <span class="input-group-text bg bg-secondary border border-secondary">Editor</span>
                 <input type="radio" class="btn-check" name="editor" id="editorText" autocomplete="off" c-click="flowEditorKeyMap('default')"{{#ifCond editorKeyMap "==" "default"}} checked{{/ifCond}}>
                 <label class="btn btn-light" for="editorText">Text</label>
                 <input type="radio" class="btn-check" name="editor" id="editorVim" autocomplete="off" c-click="flowEditorKeyMap('vim')" {{#ifCond editorKeyMap "==" "vim"}} checked{{/ifCond}}>
@@ -1341,13 +1341,13 @@ export default
           <div class="row">
             <div class="col">
               <div class="input-group flex-nowrap mt-2">
-                <span class="input-group-text bg bg-secondary border bordrer-secondary">Flow</span>
+                <span class="input-group-text bg bg-secondary border border-secondary">Flow</span>
                 <select class="form-select bg bg-secondary-subtle border border-primary-subtle" c-model="s.Flow" style="flex-grow: 0; flex-basis: 200px;">{{#each fs}}<option value="{{.}}">{{.}}</option>{{/each}}</select>
               </div>
             </div>
             <div class="col">
               <div class="input-group flex-nowrap mt-2">
-                <span class="input-group-text bg bg-secondary border bordrer-secondary">Cron</span>
+                <span class="input-group-text bg bg-secondary border border-secondary">Cron</span>
                 <select class="form-select bg bg-secondary-subtle border border-primary-subtle" c-model="s.Cron" c-change="cronSelect()" style="flex-grow: 0; flex-basis: 100px;"><option value="0">No</option><option value="1">Yes</option></select>
               </div>
             </div>
