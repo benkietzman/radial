@@ -47,7 +47,7 @@ export default
         let error = {};
         if (c.wsResponse(response, error))
         {
-          document.location.href = '#/Plans/' + s.strPlan + '/' + s.strFlow;
+          document.location.href = '#/Plans/' + s.strPlan + '/Flow/' + s.strFlow;
         }
         else
         {
@@ -161,7 +161,10 @@ export default
       if (c.wsResponse(response, error))
       {
         s.apps = response.Response;
-        s.planApplication = s.apps[0];
+        if (s.apps?.length > 0)
+        {
+          s.planApplication = s.apps[0];
+        }
       }
       else
       {
@@ -294,7 +297,7 @@ export default
         s['error'].v = '';
         s['flowStatus'].v = 'executing flow...';
         s.response.v = '';
-        let response = await c.flowRequest('radial', s.strPlan, s.strFlow, ((s.request.v)?JSON.parse(s.request.v):null));
+        let response = await c.flowRequest('radial', s.strPlan, s.strFlow, ((s.request?.v?.trim() != '')?JSON.parse(s.request.v):null));
         let error = {};
         s['flowStatus'].v = '';
         if (c.flowResponse(response, error))
@@ -472,13 +475,17 @@ export default
     // [[[ kill()
     s.kill = async (nIndex) =>
     {
-      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'kill', Request: {Node: s.r[nIndex].Node, Plan: s.r[nIndex].Plan, Flow: s.r[nIndex].Flow, Thread: s.r[nIndex].Thread}});
-      let error = {};
-      if (!c.wsResponse(response, error))
+      let entry = s.r?.[nIndex];
+      if (entry)
       {
-        c.pushErrorMessage(error.message);
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'kill', Request: {Node: entry.Node, Plan: entry.Plan, Flow: entry.Flow, Thread: entry.Thread}});
+        let error = {};
+        if (!c.wsResponse(response, error))
+        {
+          c.pushErrorMessage(error.message);
+        }
+        s.u();
       }
-      s.u();
     };
     // ]]]
     // [[[ plan
@@ -584,19 +591,22 @@ export default
     // [[[ refresh()
     s.refresh = (bNarrow) =>
     {
-      s.psn = null;
-      s.psn = [];
-      for (let i = 0; i < s.ps.length; i++)
+      if (s.ps)
       {
-        if (s.ps[i].narrow.search(new RegExp(s.narrow.v, 'i')) != -1)
+        s.psn = null;
+        s.psn = [];
+        for (let i = 0; i < s.ps.length; i++)
         {
-          s.psn.push(s.ps[i]);
+          if (s.ps[i].narrow.search(new RegExp(s.narrow.v, 'i')) != -1)
+          {
+            s.psn.push(s.ps[i]);
+          }
         }
-      }
-      s.u();
-      if (bNarrow)
-      {
-        s.narrow.e().focus();
+        s.u();
+        if (bNarrow)
+        {
+          s.narrow.e().focus();
+        }
       }
     };  
     // ]]]
@@ -964,8 +974,8 @@ export default
           {{#isLocalAdmin "Maestro"}}
           <div class="input-group input-group-sm flex-nowrap mt-2">
             <span class="input-group-text bg-secondary border bordrer-secondary">Access</span>
-            <select class="form-select bg bg-secondary-subtle border border-warning-subtle" c-model="typeName" c-click="getAccesses()" style="flex-grow: 0; flex-basis: 100px;"><option value="application">application</option><option value="core">core</option><option value="user">user</option></select>
-            <select class="form-select bg bg-secondary-subtle border border-warning-subtle" c-model="accessName" c-click="getScopes()" style="flex-grow: 0; flex-basis: 100px;">{{#each ../access}}<option value="{{ID}}">{{Owner}}</option>{{/each}}</select>
+            <select class="form-select bg bg-secondary-subtle border border-warning-subtle" c-model="typeName" c-change="getAccesses()" style="flex-grow: 0; flex-basis: 100px;"><option value="application">application</option><option value="core">core</option><option value="user">user</option></select>
+            <select class="form-select bg bg-secondary-subtle border border-warning-subtle" c-model="accessName" c-change="getScopes()" style="flex-grow: 0; flex-basis: 100px;">{{#each ../access}}<option value="{{ID}}">{{Owner}}</option>{{/each}}</select>
             <select class="form-select bg bg-secondary-subtle border border-warning-subtle" c-model="scopeName" style="flex-grow: 0; flex-basis: 100px;">{{#each ../scopes}}<option value="{{.}}">{{.}}</option>{{/each}}</select>
             <button class="btn btn-warning bi bi-send text-nowrap" c-click="accessRequest()" title="Request Access"> Request</button>
           </div>
@@ -1228,7 +1238,7 @@ export default
     <!-- ]]] -->
     <!-- [[[ flow -->
     {{#if f}}
-    <div class="col-{{#if expand.flow}}*{{else}}auto{{/if}}">
+    <div class="col{{^if expand.flow}}-auto{{/if}}">
       <div class="card border border-success mb-2 mt-3">
         <div class="card-header bg bg-success fw-bold text-center text-nowrap">
           <div class="row flex-nowrap">
@@ -1251,7 +1261,7 @@ export default
             </div>
             <div class="col">
               <div class="form-check form-switch" title="Allows execution without authentication.">
-                <input class="form-check-input bg bg-success" type="checkbox" c-model="f.Public"" value="1">
+                <input class="form-check-input bg bg-success" type="checkbox" c-model="f.Public" value="1">
               </div>
             </div>
           </div>
@@ -1261,9 +1271,9 @@ export default
             <div class="col-auto">
               <div class="input-group input-group-sm flex-nowrap mb-2">
                 <span class="input-group-text bg bg-secondary border bordrer-secondary">Editor</span>
-                <input type="radio" class="btn-check" name="edtor" id="editorText" autocomplete="off" c-click="flowEditorKeyMap('default')"{{#ifCond editorKeyMap "==" "default"}} checked{{/ifCond}}>
+                <input type="radio" class="btn-check" name="editor" id="editorText" autocomplete="off" c-click="flowEditorKeyMap('default')"{{#ifCond editorKeyMap "==" "default"}} checked{{/ifCond}}>
                 <label class="btn btn-light" for="editorText">Text</label>
-                <input type="radio" class="btn-check" name="edtor" id="editorVim" autocomplete="off"c-click="flowEditorKeyMap('vim')" {{#ifCond editorKeyMap "==" "vim"}} checked{{/ifCond}}>
+                <input type="radio" class="btn-check" name="editor" id="editorVim" autocomplete="off" c-click="flowEditorKeyMap('vim')" {{#ifCond editorKeyMap "==" "vim"}} checked{{/ifCond}}>
                 <label class="btn btn-light" for="editorVim">VIM</label>
               </div>
             </div>
@@ -1299,7 +1309,7 @@ export default
     <!-- ]]] -->
     <!-- [[[ schedule -->
     {{#if s}}
-    <div class="col-{{#if expand.schedule}}*{{else}}auto{{/if}}">
+    <div class="col{{^if expand.schedule}}-auto{{/if}}">
       <div class="card border border-primary mb-2 mt-3">
         <div class="card-header bg bg-primary fw-bold text-center text-nowrap">
           <div class="row flex-nowrap">
@@ -1314,7 +1324,7 @@ export default
             <div class="col-auto">
               {{#if p.edit}}
               <div class="form-check form-switch" title="Enables the schedule.">
-                <input class="form-check-input bg bg-secondary" type="checkbox" c-model="s.Enabled"" value="1">
+                <input class="form-check-input bg bg-secondary" type="checkbox" c-model="s.Enabled" value="1">
               </div>
               {{/if}}
             </div>
@@ -1343,7 +1353,7 @@ export default
             </div>
             <div class="col">
               <div class="input-group flex-nowrap mt-2">
-                <span class="input-group-text bg bg-secondary border bordrer-secondary">Sched</span>
+                <span class="input-group-text bg bg-secondary border border-secondary">Sched</span>
                 <input type="text" class="form-control bg bg-secondary-subtle border border-primary-subtle" c-model="s.Sched" style="flex-grow: 0; flex-basis: 204px;" placeholder="{{#ifCond s.Cron "==" "1"}}* * * * *{{else}}{{#ifCond ../s.Cron.val "==" "1"}}* * * * *{{else}}YYYY-MM-DD HH:MM:SS{{/ifCond}}{{/ifCond}}">
               </div>
             </div>
@@ -1355,26 +1365,26 @@ export default
           <div class="row">
             <div class="col">
               <div class="input-group flex-nowrap mt-2">
-                <span class="input-group-text bg bg-secondary border bordrer-secondary">Flow</span>
-                <span class="input-group-text bg bg-secondary-subtle border bordrer-primary-subtle">{{s.Flow}}</span>
+                <span class="input-group-text bg bg-secondary border border-secondary">Flow</span>
+                <span class="input-group-text bg bg-secondary-subtle border border-primary-subtle">{{s.Flow}}</span>
               </div>
             </div>
             <div class="col">
               <div class="input-group flex-nowrap mt-2">
-                <span class="input-group-text bg bg-secondary border bordrer-secondary">Cron</span>
-                <span class="input-group-text bg bg-secondary-subtle border bordrer-primary-subtle">{{#ifCond s.Cron "==" "1"}}Yes{{else}}No{{/ifCond}}</span>
+                <span class="input-group-text bg bg-secondary border border-secondary">Cron</span>
+                <span class="input-group-text bg bg-secondary-subtle border border-primary-subtle">{{#ifCond s.Cron "==" "1"}}Yes{{else}}No{{/ifCond}}</span>
               </div>
             </div>
             <div class="col">
               <div class="input-group flex-nowrap mt-2">
-                <span class="input-group-text bg bg-secondary border bordrer-secondary">Schedule</span>
-                <span class="input-group-text bg bg-secondary-subtle border bordrer-primary-subtle">{{s.Sched}}</span>
+                <span class="input-group-text bg bg-secondary border border-secondary">Schedule</span>
+                <span class="input-group-text bg bg-secondary-subtle border border-primary-subtle">{{s.Sched}}</span>
               </div>
             </div>
           </div>
           <b>Description<b>
           <pre class="bg bg-primary-subtle border border-primary mt-2 p-2 rounded" style="white-space: pre-wrap;">{{{s.Description}}}</pre>
-          <pre class="bg bg-secondary-subtle border border-secondary rw-bold text-warning mt-2 p-2 rounded" style="white-space: pre-wrap;">You are not authorized to view the request.</pre>
+          <pre class="bg bg-secondary-subtle border border-secondary fw-bold text-warning mt-2 p-2 rounded" style="white-space: pre-wrap;">You are not authorized to view the request.</pre>
           {{/if}}
         </div>
         {{/if}}
@@ -1389,7 +1399,7 @@ export default
     <!-- ]]] -->
     <!-- [[[ service -->
     {{#if d}}
-    <div class="col-{{#if expand.service}}*{{else}}auto{{/if}}">
+    <div class="col{{^if expand.service}}-auto{{/if}}">
       <div class="card border border-info mb-2 mt-3">
         <div class="card-header bg bg-info fw-bold text-center text-dark text-nowrap">
           <div class="row flex-nowrap">
@@ -1404,7 +1414,7 @@ export default
             <div class="col-auto">
               {{#if p.edit}}
               <div class="form-check form-switch" title="Enables the service.">
-                <input class="form-check-input bg bg-secondary" type="checkbox" c-model="d.Enabled"" value="1">
+                <input class="form-check-input bg bg-secondary" type="checkbox" c-model="d.Enabled" value="1">
               </div>
               {{/if}}
             </div>
@@ -1419,7 +1429,7 @@ export default
         <div class="card-body bg bg-info-subtle">
           {{#if p.edit}}
           <div class="input-group flex-nowrap mt-2">
-            <span class="input-group-text bg bg-secondary border bordrer-secondary">Flow</span>
+            <span class="input-group-text bg bg-secondary border border-secondary">Flow</span>
             <select class="form-select bg bg-secondary-subtle border border-info-subtle" c-model="d.Flow" style="flex-grow: 0; flex-basis: 200px;">{{#each fs}}<option value="{{.}}">{{.}}</option>{{/each}}</select>
           </div>
           <textarea class="form-control bg bg-info-subtle border border-info mt-2" c-model="d.Description" rows="4" placeholder="description"></textarea>
@@ -1427,12 +1437,12 @@ export default
           <pre class="mt-2 text-danger" c-model="error" style="white-space: pre-wrap;"></pre>
           {{else}}
           <div class="input-group flex-nowrap mt-2">
-            <span class="input-group-text bg bg-secondary border bordrer-secondary">Flow</span>
-            <span class="input-group-text bg bg-secondary-subtle border bordrer-info-subtle">{{d.Flow}}</span>
+            <span class="input-group-text bg bg-secondary border border-secondary">Flow</span>
+            <span class="input-group-text bg bg-secondary-subtle border border-info-subtle">{{d.Flow}}</span>
           </div>
-          <b>Description<b>
+          <b>Description</b>
           <pre class="bg bg-info-subtle border border-info mt-2 p-2 rounded" style="white-space: pre-wrap;">{{{d.Description}}}</pre>
-          <pre class="bg bg-secondary-subtle border border-secondary rw-bold text-warning mt-2 p-2 rounded" style="white-space: pre-wrap;">You are not authorized to view the request.</pre>
+          <pre class="bg bg-secondary-subtle border border-secondary fw-bold text-warning mt-2 p-2 rounded" style="white-space: pre-wrap;">You are not authorized to view the request.</pre>
           {{/if}}
         </div>
         {{/if}}
@@ -1453,10 +1463,10 @@ export default
     <div class="col-md-8">
       {{#isValid}}
       <div class="input-group flex-nowrap">
-        <span class="input-group-text bg-secondary border bordrer-secondary">Type</span>
+        <span class="input-group-text bg-secondary border border-secondary">Type</span>
         <select class="form-control bg-success-subtle border border-success-subtle" c-model="planType" c-change="typeSelect()" style="flex-grow: 0; flex-basis: 120px;"><option value="a">application</option><option value="u">user</option></select>
         {{#ifCond @root.planType.val "==" "a"}}
-        <span class="input-group-text bg-secondary border bordrer-secondary">Application</span>
+        <span class="input-group-text bg-secondary border border-secondary">Application</span>
         <select class="form-control bg-success-subtle border border-success-subtle" c-model="planApplication" style="flex-grow: 0; flex-basis: 200px;" c-json>{{#each @root.apps}}<option value="{{json .}}">{{name}}</option>{{/each}}</select>
         {{/ifCond}}
         <button class="btn btn-success bi bi-plus-circle text-nowrap" c-click="planAdd()" title="Add Plan"> Add</button>
@@ -1464,7 +1474,7 @@ export default
       {{/isValid}}
       </div>
     <div class="col-md-4">
-      <div class="input-group input-group"><span class="input-group-text">Filter</span><input type="text" class="form-control" id="narrow" c-model="narrow" c-keyup="refresh(true)" placeholder="narrow results"></div>
+      <div class="input-group"><span class="input-group-text">Filter</span><input type="text" class="form-control" id="narrow" c-model="narrow" c-keyup="refresh(true)" placeholder="narrow results"></div>
     </div>
   </div>
   <div class="mt-2 table-responsive">
@@ -1486,7 +1496,7 @@ export default
       {{#each psn}}
       <tr>
         <td><a href="#/Plans/{{Plan}}">{{Owner}}</a></td>
-        <td>{{Plan}}</a></td>
+        <td>{{Plan}}</td>
         <td>{{#ifCond Type "==" "a"}}application{{else}}user{{/ifCond}}</td>
         <td class="bg bg-warning-subtle text-end">{{numberShort NumAccesses 0}}</td>
         <td class="bg bg-warning-subtle text-end">{{numberShort NumApprovals 0}}</td>
