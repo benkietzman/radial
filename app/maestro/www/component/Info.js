@@ -26,22 +26,19 @@ export default
     });
     // ]]]
     // [[[ init()
-    s.init = () =>
+    s.init = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'cores'};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'cores'});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.cores = response.Response;
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+        s.cores = response.Response;
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ main
@@ -54,7 +51,7 @@ export default
     c.attachEvent('appReady', (data) =>
     {
       s.init();
-    });
+    }, 'Info');
     // ]]]
   },
   // ]]]

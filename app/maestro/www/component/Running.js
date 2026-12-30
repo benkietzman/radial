@@ -26,51 +26,45 @@ export default
     });
     // ]]]
     // [[[ kill()
-    s.kill = (nIndex) =>
+    s.kill = async (nIndex) =>
     {
-      let request = {Interface: 'maestro', 'Function': 'kill', Request: {Node: s.r[nIndex].Node, Plan: s.r[nIndex].Plan, Flow: s.r[nIndex].Flow, Thread: s.r[nIndex].Thread}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'kill', Request: {Node: s.r[nIndex].Node, Plan: s.r[nIndex].Plan, Flow: s.r[nIndex].Flow, Thread: s.r[nIndex].Thread}});
+      let error = {};
+      if (!c.wsResponse(response, error))
       {
-        let error = {};
-        if (!c.wsResponse(response, error))
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ running()
-    s.running = () =>
+    s.running = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'running'};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'running'});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
+        let r = response.Response;
+        s.r = [];
+        for (let n in r)
         {
-          let r = response.Response;
-          s.r = [];
-          for (let n in r)
+          for (let p in r[n])
           {
-            for (let p in r[n])
+            for (let f in r[n][p].Flows)
             {
-              for (let f in r[n][p].Flows)
+              for (let t in r[n][p].Flows[f])
               {
-                for (let t in r[n][p].Flows[f])
-                {
-                  s.r.push({Node: n, Plan: p, Flow: f, Owner: r[n][p].Owner, Status: r[n][p].Flows[f][t].Status, Thread: t, Time: r[n][p].Flows[f][t].Time});
-                }
+                s.r.push({Node: n, Plan: p, Flow: f, Owner: r[n][p].Owner, Status: r[n][p].Flows[f][t].Status, Thread: t, Time: r[n][p].Flows[f][t].Time});
               }
             }
           }
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ init()
@@ -89,14 +83,14 @@ export default
     c.attachEvent('appReady', (data) =>
     {
       s.init();
-    });
+    }, 'Running');
     c.attachEvent('commonWsMessage_Maestro', (data) =>
     {
       if (data.detail && data.detail.Action && data.detail.Action == 'flowExec')
       {
         s.init();
       }
-    });
+    },'Running');
     // ]]]
   },
   // ]]]

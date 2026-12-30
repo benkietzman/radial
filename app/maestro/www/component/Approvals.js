@@ -27,24 +27,21 @@ export default
     // ]]]
     // [[[ access
     // [[[ accesses()
-    s.accesses = () =>
+    s.accesses = async () =>
     {
       if (c.isLocalAdmin('Maestro'))
       {
-        let request = {Interface: 'maestro', 'Function': 'accesses'};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accesses'});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s['as'] = response.Response;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-          s.u();
-        });
+          s['as'] = response.Response;
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
+        s.u();
       }
       else
       {
@@ -53,22 +50,19 @@ export default
     };
     // ]]]
     // [[[ accessRequestApprove()
-    s.accessRequestApprove = (strPlan, strAccess, strScope) =>
+    s.accessRequestApprove = async (strPlan, strAccess, strScope) =>
     {
       if (c.isLocalAdmin('Maestro'))
       {
-        let request = {Interface: 'maestro', 'Function': 'accessRequestApprove', Request: {Plan: strPlan, Access: strAccess, Scope: strScope}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accessRequestApprove', Request: {Plan: strPlan, Access: strAccess, Scope: strScope}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -77,22 +71,19 @@ export default
     };
     // ]]]
     // [[[ accessRequestDeny()
-    s.accessRequestDeny = (strPlan, strAccess, strScope) =>
+    s.accessRequestDeny = async (strPlan, strAccess, strScope) =>
     {
       if (c.isLocalAdmin('Maestro'))
       {
-        let request = {Interface: 'maestro', 'Function': 'accessRequestDeny', Request: {Plan: strPlan, Access: strAccess, Scope: strScope}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accessRequestDeny', Request: {Plan: strPlan, Access: strAccess, Scope: strScope}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -117,14 +108,14 @@ export default
     c.attachEvent('appReady', (data) =>
     {
       s.init();
-    });
+    }, 'Approvals');
     c.attachEvent('commonWsMessage_Maestro', (data) =>
     {
       if (data.detail && data.detail.Action && (data.detail.Action == 'accessRemove' || data.detail.Action == 'accessRequest' || data.detail.Action == 'accessRequestApprove' || data.detail.Action == 'accessRequestCancel' || data.detail.Action == 'accessRequestDeny' || data.detail.Action == 'planAdd' || data.detail.Action == 'planRemove' || data.detail.Action == 'flowAdd' || data.detail.Action == 'flowRemove' || data.detail.Action == 'flowUpdate'))
       {
         s.init();
       }
-    });
+    }, 'Approvals');
     // ]]]
   },
   // ]]]

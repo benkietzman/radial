@@ -23,42 +23,36 @@ export default
     // ]]]
     // [[[ access
     // [[[ accesses()
-    s.accesses = () =>
+    s.accesses = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'accesses', Request: {Plan: s.strPlan}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accesses', Request: {Plan: s.strPlan}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
+        s['as'] = response.Response;
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
+    };
+    // ]]]
+    // [[[ accessRemove()
+    s.accessRemove = async (strAccess, strScope) =>
+    {
+      if (c.isValid())
+      {
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accessRemove', Request: {Plan: s.strPlan, Access: strAccess, Scope: strScope}});
         let error = {};
         if (c.wsResponse(response, error))
         {
-          s['as'] = response.Response;
+          document.location.href = '#/Plans/' + s.strPlan + '/' + s.strFlow;
         }
         else
         {
           c.pushErrorMessage(error.message);
         }
-        s.u();
-      });
-    };
-    // ]]]
-    // [[[ accessRemove()
-    s.accessRemove = (strAccess, strScope) =>
-    {
-      if (c.isValid())
-      {
-        let request = {Interface: 'maestro', 'Function': 'accessRemove', Request: {Plan: s.strPlan, Access: strAccess, Scope: strScope}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            document.location.href = '#/Plans/' + s.strPlan + '/' + s.strFlow;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
       }
       else
       {
@@ -67,25 +61,21 @@ export default
     };
     // ]]]
     // [[[ accessRequest()
-    s.accessRequest = () =>
+    s.accessRequest = async () =>
     {
       if (c.isValid())
       {
         s['accessStatus'].v = '';
-        let strAccess = ((s.typeName.v == 'application')?'a_':((s.typeName.v == 'user')?'u_':'')) + s.accessName.v;
-        let request = {Interface: 'maestro', 'Function': 'accessRequest', Request: {Plan: s.strPlan, Access: strAccess, Scope: s.scopeName.v}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accessRequest', Request: {Plan: s.strPlan, Access: ((s.typeName.v == 'application')?'a_':((s.typeName.v == 'user')?'u_':'')) + s.accessName.v, Scope: s.scopeName.v}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s['accessStatus'].v = 'requested access';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s['accessStatus'].v = 'requested access';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -94,24 +84,21 @@ export default
     };
     // ]]]
     // [[[ accessRequestApprove()
-    s.accessRequestApprove = (strAccess, strScope) =>
+    s.accessRequestApprove = async (strAccess, strScope) =>
     {
       if (c.isValid())
       {
         s['accessStatus'].v = '';
-        let request = {Interface: 'maestro', 'Function': 'accessRequestApprove', Request: {Plan: strAccess, Access: s.strPlan, Scope: strScope}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accessRequestApprove', Request: {Plan: strAccess, Access: s.strPlan, Scope: strScope}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s['accessStatus'].v = 'approved requested access';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s['accessStatus'].v = 'approved requested access';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -120,24 +107,21 @@ export default
     };
     // ]]]
     // [[[ accessRequestCancel()
-    s.accessRequestCancel = (strAccess, strScope) =>
+    s.accessRequestCancel = async (strAccess, strScope) =>
     {
       if (c.isValid())
       {
         s['accessStatus'].v = '';
-        let request = {Interface: 'maestro', 'Function': 'accessRequestCancel', Request: {Plan: s.strPlan, Access: strAccess, Scope: strScope}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accessRequestCancel', Request: {Plan: s.strPlan, Access: strAccess, Scope: strScope}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s['accessStatus'].v = 'canceled requested access';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s['accessStatus'].v = 'canceled requested access';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -146,24 +130,21 @@ export default
     };
     // ]]]
     // [[[ accessRequestDeny()
-    s.accessRequestDeny = (strAccess, strScope) =>
+    s.accessRequestDeny = async (strAccess, strScope) =>
     {
       if (c.isValid())
       {
         s['accessStatus'].v = '';
-        let request = {Interface: 'maestro', 'Function': 'accessRequestDeny', Request: {Plan: strAccess, Access: s.strPlan, Scope: strScope}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accessRequestDeny', Request: {Plan: strAccess, Access: s.strPlan, Scope: strScope}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s['accessStatus'].v = 'deny requested access';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s['accessStatus'].v = 'deny requested access';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -173,23 +154,20 @@ export default
     // ]]]
     // ]]]
     // [[[ applications()
-    s.applications = () =>
+    s.applications = async () =>
     {
-      let request = {Interface: 'database', Database: 'central_r', Query: 'select distinct a.id, a.name from application a, application_contact b, contact_type c, person d where a.id = b.application_id and b.type_id = c.id and b.contact_id = d.id and c.type in (\'Primary Developer\', \'Backup Developer\') and d.userid = \'' + c.getUserID() + '\' order by a.name'};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'database', Database: 'central_r', Query: 'select distinct a.id, a.name from application a, application_contact b, contact_type c, person d where a.id = b.application_id and b.type_id = c.id and b.contact_id = d.id and c.type in (\'Primary Developer\', \'Backup Developer\') and d.userid = \'' + c.getUserID() + '\' order by a.name'});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.apps = response.Response;
-          s.planApplication = s.apps[0];
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+        s.apps = response.Response;
+        s.planApplication = s.apps[0];
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ collapseExpand()
@@ -207,42 +185,36 @@ export default
     // ]]]
     // [[[ flow
     // [[[ flow()
-    s.flow = () =>
+    s.flow = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'flow', Request: {Plan: s.strPlan, Flow: s.strFlow}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'flow', Request: {Plan: s.strPlan, Flow: s.strFlow}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
+        s.f = response.Response;
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
+    };
+    // ]]]
+    // [[[ flowAdd()
+    s.flowAdd = async () =>
+    {
+      if (c.isValid())
+      {
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'flowAdd', Request: {Plan: s.strPlan, Flow: s.flowName.v}});
         let error = {};
         if (c.wsResponse(response, error))
         {
-          s.f = response.Response;
+          document.location.href = '#/Plans/' + s.strPlan + '/Flow/' + s.flowName.v;
         }
         else
         {
           c.pushErrorMessage(error.message);
         }
-        s.u();
-      });
-    };
-    // ]]]
-    // [[[ flowAdd()
-    s.flowAdd = () =>
-    {
-      if (c.isValid())
-      {
-        let request = {Interface: 'maestro', 'Function': 'flowAdd', Request: {Plan: s.strPlan, Flow: s.flowName.v}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            document.location.href = '#/Plans/' + s.strPlan + '/Flow/' + s.flowName.v;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
       }
       else
       {
@@ -315,27 +287,25 @@ export default
     };
     // ]]]
     // [[[ flowExec()
-    s.flowExec = () =>
+    s.flowExec = async () =>
     {
       if (c.isValid())
       {
         s['error'].v = '';
         s['flowStatus'].v = 'executing flow...';
         s.response.v = '';
-        c.flowRequest('radial', s.strPlan, s.strFlow, ((s.request.v)?JSON.parse(s.request.v):null)).then((response) =>
+        let response = await c.flowRequest('radial', s.strPlan, s.strFlow, ((s.request.v)?JSON.parse(s.request.v):null));
+        let error = {};
+        s['flowStatus'].v = '';
+        if (c.flowResponse(response, error))
         {
-          let error = {};
-          s['flowStatus'].v = '';
-          if (c.flowResponse(response, error))
-          {
-            s['flowStatus'].v = 'executed flow';
-            s.response.v = JSON.stringify(response);
-          }
-          else
-          {
-            s.error.v = error.message;
-          }
-        });
+          s['flowStatus'].v = 'executed flow';
+          s.response.v = JSON.stringify(response);
+        }
+        else
+        {
+          s.error.v = error.message;
+        }
       }
       else
       {
@@ -344,23 +314,20 @@ export default
     };
     // ]]]
     // [[[ flowRemove()
-    s.flowRemove = () =>
+    s.flowRemove = async () =>
     {
       if (c.isValid())
       {
-        let request = {Interface: 'maestro', 'Function': 'flowRemove', Request: {Plan: s.strPlan, Flow: s.strFlow}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'flowRemove', Request: {Plan: s.strPlan, Flow: s.strFlow}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            document.location.href = '#/Plans/' + s.strPlan;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          document.location.href = '#/Plans/' + s.strPlan;
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -369,49 +336,43 @@ export default
     };
     // ]]]
     // [[[ flows()
-    s.flows = () =>
+    s.flows = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'flows', Request: {Plan: s.strPlan}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'flows', Request: {Plan: s.strPlan}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
+        s.fs = response.Response;
+        if (s.strFlow != '')
         {
-          s.fs = response.Response;
-          if (s.strFlow != '')
-          {
-            s.flow();
-          }
+          s.flow();
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ flowUpdate()
-    s.flowUpdate = () =>
+    s.flowUpdate = async () =>
     {
       if (c.isValid())
       {
         s['flowStatus'].v = 'saving...';
         s.editor.save();
-        let request = {Interface: 'maestro', 'Function': 'flowUpdate', Request: {Plan: s.strPlan, Flow: s.strFlow, Public: s.f.Public.v, Description: s.f.Description.v, Script: document.getElementById('script').value}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'flowUpdate', Request: {Plan: s.strPlan, Flow: s.strFlow, Public: s.f.Public.v, Description: s.f.Description.v, Script: document.getElementById('script').value}});
+        let error = {};
+        s['flowStatus'].v = '';
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          s['flowStatus'].v = '';
-          if (c.wsResponse(response, error))
-          {
-            s['flowStatus'].v = 'saved flow';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s['flowStatus'].v = 'saved flow';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -421,27 +382,24 @@ export default
     // ]]]
     // ]]]
     // [[[ getAccesses()
-    s.getAccesses = () =>
+    s.getAccesses = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'accesses', Request: {Type: c.simplify(s.typeName)}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accesses', Request: {Type: c.simplify(s.typeName)}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
+        s.access = response.Response;
+        if (s.access.length > 0)
         {
-          s.access = response.Response;
-          if (s.access.length > 0)
-          {
-            s.accessName = s.access[0].ID;
-            s.getScopes();
-          }
+          s.accessName = s.access[0].ID;
+          s.getScopes();
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ getAnnotations()
@@ -469,28 +427,25 @@ export default
     };
     // ]]]
     // [[[ getScopes()
-    s.getScopes = () =>
+    s.getScopes = async () =>
     {
       if (s.access.length > 0)
       {
-        let request = {Interface: 'maestro', 'Function': 'scopes', Request: {Type: c.simplify(s.typeName), Access: c.simplify(s.accessName)}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'scopes', Request: {Type: c.simplify(s.typeName), Access: c.simplify(s.accessName)}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
+          s.scopes = response.Response;
+          if (s.scopes.length > 0)
           {
-            s.scopes = response.Response;
-            if (s.scopes.length > 0)
-            {
-              s.scopeName = s.scopes[0];
-            }
+            s.scopeName = s.scopes[0];
           }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-          s.u();
-        });
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
+        s.u();
       }
     };
     // ]]]
@@ -515,79 +470,67 @@ export default
     };
     // ]]]
     // [[[ kill()
-    s.kill = (nIndex) =>
+    s.kill = async (nIndex) =>
     {
-      let request = {Interface: 'maestro', 'Function': 'kill', Request: {Node: s.r[nIndex].Node, Plan: s.r[nIndex].Plan, Flow: s.r[nIndex].Flow, Thread: s.r[nIndex].Thread}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'kill', Request: {Node: s.r[nIndex].Node, Plan: s.r[nIndex].Plan, Flow: s.r[nIndex].Flow, Thread: s.r[nIndex].Thread}});
+      let error = {};
+      if (!c.wsResponse(response, error))
       {
-        let error = {};
-        if (!c.wsResponse(response, error))
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ plan
     // [[[ plan()
-    s.plan = () =>
+    s.plan = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'plan', Request: {Plan: s.strPlan}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'plan', Request: {Plan: s.strPlan}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
+        s.typeName = 'application';
+        s.getAccesses();
+        s.p = response.Response;
+        s.accesses();
+        s.flows();
+        s.running();
+        s.schedules();
+        s.services();
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
+    };
+    // ]]]
+    // [[[ planAdd()
+    s.planAdd = async () =>
+    {
+      if (c.isValid())
+      {
+        s.planName = s.planType.v + '_' + ((s.planType.v == 'a')?s.planApplication.v.id:((s.planType.v == 'p')?s.planName.v:s.userid));
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'planAdd', Request: {Plan: s.planName}});
         let error = {};
         if (c.wsResponse(response, error))
         {
-          s.typeName = 'application';
-          s.getAccesses();
-          s.p = response.Response;
-          s.accesses();
-          s.flows();
-          s.running();
-          s.schedules();
-          s.services();
+          let res = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'plan', Request: {Plan: s.planName}});
+          let err = {};
+          if (c.wsResponse(res, err))
+          {
+            document.location.href = '#/Plans/' + res.Response.Plan;
+          }
+          else
+          {
+            c.pushErrorMessage(err.message);
+          }
+          s.u();
         }
         else
         {
           c.pushErrorMessage(error.message);
         }
-        s.u();
-      });
-    };
-    // ]]]
-    // [[[ planAdd()
-    s.planAdd = () =>
-    {
-      if (c.isValid())
-      {
-        s.planName = s.planType.v + '_' + ((s.planType.v == 'a')?s.planApplication.v.id:((s.planType.v == 'p')?s.planName.v:s.userid));
-        let request = {Interface: 'maestro', 'Function': 'planAdd', Request: {Plan: s.planName}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            let request = {Interface: 'maestro', 'Function': 'plan', Request: {Plan: s.planName}};
-            c.wsRequest('radial', request).then((response) =>
-            {
-              let error = {};
-              if (c.wsResponse(response, error))
-              {
-                document.location.href = '#/Plans/' + response.Response.Plan;
-              }
-              else
-              {
-                c.pushErrorMessage(error.message);
-              }
-              s.u();
-            });
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
       }
       else
       {
@@ -596,23 +539,20 @@ export default
     };
     // ]]]
     // [[[ planRemove()
-    s.planRemove = () =>
+    s.planRemove = async () =>
     {
       if (c.isValid())
       {
-        let request = {Interface: 'maestro', 'Function': 'planRemove', Request: {Plan: s.strPlan}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'planRemove', Request: {Plan: s.strPlan}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            document.location.href = '#/Plans';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          document.location.href = '#/Plans';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -621,26 +561,23 @@ export default
     };
     // ]]]
     // [[[ plans()
-    s.plans = () =>
+    s.plans = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'plans'};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'plans'});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
+        s.ps = response.Response.sort((a, b) => a.Owner.toLowerCase().localeCompare(b.Owner.toLowerCase()));
+        for (let i = 0; i < s.ps.length; i++)
         {
-          s.ps = response.Response.sort((a, b) => a.Owner.toLowerCase().localeCompare(b.Owner.toLowerCase()));
-          for (let i = 0; i < s.ps.length; i++)
-          {
-            s.ps[i].narrow = JSON.stringify(s.ps[i]);
-          }
+          s.ps[i].narrow = JSON.stringify(s.ps[i]);
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.refresh();
-      });
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.refresh();
     };
     // ]]]
     // ]]]
@@ -664,86 +601,77 @@ export default
     };  
     // ]]]
     // [[[ running()
-    s.running = () =>
+    s.running = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'running', Request: {Plan: s.strPlan}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'running', Request: {Plan: s.strPlan}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
+        let r = response.Response;
+        s.r = [];
+        for (let n in r)
         {
-          let r = response.Response;
-          s.r = [];
-          for (let n in r)
+          for (let p in r[n])
           {
-            for (let p in r[n])
+            for (let f in r[n][p].Flows)
             {
-              for (let f in r[n][p].Flows)
+              for (let t in r[n][p].Flows[f])
               {
-                for (let t in r[n][p].Flows[f])
-                {
-                  s.r.push({Node: n, Plan: p, Flow: f, Owner: r[n][p].Owner, Status: r[n][p].Flows[f][t].Status, Thread: t, Time: r[n][p].Flows[f][t].Time});
-                }
+                s.r.push({Node: n, Plan: p, Flow: f, Owner: r[n][p].Owner, Status: r[n][p].Flows[f][t].Status, Thread: t, Time: r[n][p].Flows[f][t].Time});
               }
             }
           }
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ schedule
     // [[[ schedule()
-    s.schedule = () =>
+    s.schedule = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'schedule', Request: {Plan: s.strPlan, Schedule: s.strSchedule}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'schedule', Request: {Plan: s.strPlan, Schedule: s.strSchedule}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
+        s.s = response.Response;
+        if (!s.s.Cron)
+        {
+          s.s.Cron = 0;
+        }
+        if (c.isDefined(s.s.Cron) && s.s.Cron != '1' && c.isDefined(s.s.Sched) && s.s.Sched != '')
+        {
+          let date = new Date(s.s.Sched * 1000);
+          let pad = n => String(n).padStart(2, "0");
+          s.s.Sched = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+        }
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
+    };
+    // ]]]
+    // [[[ scheduleAdd()
+    s.scheduleAdd = async () =>
+    {
+      if (c.isValid())
+      {
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'scheduleAdd', Request: {Plan: s.strPlan, Schedule: s.scheduleName.v}});
         let error = {};
         if (c.wsResponse(response, error))
         {
-          s.s = response.Response;
-          if (!s.s.Cron)
-          {
-            s.s.Cron = 0;
-          }
-          if (c.isDefined(s.s.Cron) && s.s.Cron != '1' && c.isDefined(s.s.Sched) && s.s.Sched != '')
-          {
-            let date = new Date(s.s.Sched * 1000);
-            let pad = n => String(n).padStart(2, "0");
-            s.s.Sched = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-          }
+          document.location.href = '#/Plans/' + s.strPlan + '/Schedule/' + s.scheduleName.v;
         }
         else
         {
           c.pushErrorMessage(error.message);
         }
-        s.u();
-      });
-    };
-    // ]]]
-    // [[[ scheduleAdd()
-    s.scheduleAdd = () =>
-    {
-      if (c.isValid())
-      {
-        let request = {Interface: 'maestro', 'Function': 'scheduleAdd', Request: {Plan: s.strPlan, Schedule: s.scheduleName.v}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            document.location.href = '#/Plans/' + s.strPlan + '/Schedule/' + s.scheduleName.v;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
       }
       else
       {
@@ -752,23 +680,20 @@ export default
     };
     // ]]]
     // [[[ scheduleRemove()
-    s.scheduleRemove = () =>
+    s.scheduleRemove = async () =>
     {
       if (c.isValid())
       {
-        let request = {Interface: 'maestro', 'Function': 'scheduleRemove', Request: {Plan: s.strPlan, Schedule: s.strSchedule}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'scheduleRemove', Request: {Plan: s.strPlan, Schedule: s.strSchedule}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            document.location.href = '#/Plans/' + s.strPlan;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          document.location.href = '#/Plans/' + s.strPlan;
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -777,30 +702,27 @@ export default
     };
     // ]]]
     // [[[ schedules()
-    s.schedules = () =>
+    s.schedules = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'schedules', Request: {Plan: s.strPlan}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'schedules', Request: {Plan: s.strPlan}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
+        s.ss = response.Response;
+        if (s.strSchedule != '')
         {
-          s.ss = response.Response;
-          if (s.strSchedule != '')
-          {
-            s.schedule();
-          }
+          s.schedule();
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ scheduleUpdate()
-    s.scheduleUpdate = () =>
+    s.scheduleUpdate = async () =>
     {
       if (c.isValid())
       {
@@ -815,19 +737,16 @@ export default
           strSched = Math.floor(new Date(strSched).getTime() / 1000);
         }
         s['scheduleStatus'].v = '';
-        let request = {Interface: 'maestro', 'Function': 'scheduleUpdate', Request: {Plan: s.strPlan, Schedule: s.strSchedule, Enabled: s.s.Enabled.v, Flow: s.s.Flow.v, Cron: s.s.Cron.v, Sched: strSched, Description: s.s.Description.v, Request: s.s.Request.v}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'scheduleUpdate', Request: {Plan: s.strPlan, Schedule: s.strSchedule, Enabled: s.s.Enabled.v, Flow: s.s.Flow.v, Cron: s.s.Cron.v, Sched: strSched, Description: s.s.Description.v, Request: s.s.Request.v}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s['scheduleStatus'].v = 'saved schedule';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          s['scheduleStatus'].v = 'saved schedule';
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -838,42 +757,36 @@ export default
     // ]]]
     // [[[ service
     // [[[ service()
-    s.service = () =>
+    s.service = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'service', Request: {Plan: s.strPlan, Service: s.strService}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'service', Request: {Plan: s.strPlan, Service: s.strService}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
+        s.d = response.Response;
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
+    };
+    // ]]]
+    // [[[ serviceAdd()
+    s.serviceAdd = async () =>
+    {
+      if (c.isValid())
+      {
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'serviceAdd', Request: {Plan: s.strPlan, Service: s.serviceName.v}});
         let error = {};
         if (c.wsResponse(response, error))
         {
-          s.d = response.Response;
+          document.location.href = '#/Plans/' + s.strPlan + '/Service/' + s.serviceName.v;
         }
         else
         {
           c.pushErrorMessage(error.message);
         }
-        s.u();
-      });
-    };
-    // ]]]
-    // [[[ serviceAdd()
-    s.serviceAdd = () =>
-    {
-      if (c.isValid())
-      {
-        let request = {Interface: 'maestro', 'Function': 'serviceAdd', Request: {Plan: s.strPlan, Service: s.serviceName.v}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            document.location.href = '#/Plans/' + s.strPlan + '/Service/' + s.serviceName.v;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
       }
       else
       {
@@ -882,23 +795,20 @@ export default
     };
     // ]]]
     // [[[ serviceRemove()
-    s.serviceRemove = () =>
+    s.serviceRemove = async () =>
     {
       if (c.isValid())
       {
-        let request = {Interface: 'maestro', 'Function': 'serviceRemove', Request: {Plan: s.strPlan, Service: s.strService}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'serviceRemove', Request: {Plan: s.strPlan, Service: s.strService}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            document.location.href = '#/Plans/' + s.strPlan;
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+          document.location.href = '#/Plans/' + s.strPlan;
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       else
       {
@@ -907,47 +817,41 @@ export default
     };
     // ]]]
     // [[[ services()
-    s.services = () =>
+    s.services = async () =>
     {
-      let request = {Interface: 'maestro', 'Function': 'services', Request: {Plan: s.strPlan}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'services', Request: {Plan: s.strPlan}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
+        s.ds = response.Response;
+        if (s.strService != '')
+        {
+          s.service();
+        }
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
+    };
+    // ]]]
+    // [[[ serviceUpdate()
+    s.serviceUpdate = async () =>
+    {
+      if (c.isValid())
+      {
+        s['serviceStatus'].v = '';
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'serviceUpdate', Request: {Plan: s.strPlan, Service: s.strService, Enabled: s.d.Enabled.v, Flow: s.d.Flow.v, Description: s.d.Description.v, Request: s.d.Request.v}});
         let error = {};
         if (c.wsResponse(response, error))
         {
-          s.ds = response.Response;
-          if (s.strService != '')
-          {
-            s.service();
-          }
+          s['serviceStatus'].v = 'saved service';
         }
         else
         {
           c.pushErrorMessage(error.message);
         }
-        s.u();
-      });
-    };
-    // ]]]
-    // [[[ serviceUpdate()
-    s.serviceUpdate = () =>
-    {
-      if (c.isValid())
-      {
-        s['serviceStatus'].v = '';
-        let request = {Interface: 'maestro', 'Function': 'serviceUpdate', Request: {Plan: s.strPlan, Service: s.strService, Enabled: s.d.Enabled.v, Flow: s.d.Flow.v, Description: s.d.Description.v, Request: s.d.Request.v}};
-        c.wsRequest('radial', request).then((response) =>
-        {
-          let error = {};
-          if (c.wsResponse(response, error))
-          {
-            s['serviceStatus'].v = 'saved service';
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
       }
       else
       {
@@ -970,22 +874,19 @@ export default
     },
     // ]]]
     // [[[ user()
-    s.user = () =>
+    s.user = async () =>
     {
-      let request = {Interface: 'central', 'Function': 'user', Request: {userid: c.getUserID()}};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'user', Request: {userid: c.getUserID()}});
+      let error = {};
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        if (c.wsResponse(response, error))
-        {
-          s.userid = response.Response.id;
-        }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-        s.u();
-      });
+        s.userid = response.Response.id;
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
+      s.u();
     };
     // ]]]
     // [[[ main
@@ -1032,14 +933,14 @@ export default
     c.attachEvent('appReady', (data) =>
     {
       s.init();
-    });
+    }, 'Plans');
     c.attachEvent('commonWsMessage_Maestro', (data) =>
     {
       if (data.detail && data.detail.Action && (data.detail.Action == 'accessRemove' || data.detail.Action == 'accessRequest' || data.detail.Action == 'accessRequestApprove' || data.detail.Action == 'accessRequestCancel' || data.detail.Action == 'accessRequestDeny' || data.detail.Action == 'planAdd' || data.detail.Action == 'planRemove' || data.detail.Action == 'flowAdd' || data.detail.Action == 'flowExec' || data.detail.Action == 'flowRemove' || data.detail.Action == 'flowUpdate' || data.detail.Action == 'scheduleAdd' || data.detail.Action == 'scheduleRemove' || data.detail.Action == 'scheduleUpdate' || data.detail.Action == 'serviceAdd' || data.detail.Action == 'serviceRemove' || data.detail.Action == 'serviceUpdate') && !s.strFlow && !s.strSchedule && !s.strService)
       {
         s.init();
       }
-    });
+    }, 'Plans');
     // ]]]
   },
   // ]]]
