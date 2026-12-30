@@ -64,58 +64,65 @@ export default
           {
             if (s.share.v)
             {
-              let request = [{Service: 'samba', 'Function': 'directoryExist', User: s.user.v, Password: s.password.v, Domain: s.domain.v}, {IP: s.ip.v, Share: s.share.v, Path: s.path.v}];
-              j.request(request, true, (response) =>
+              if (s.ip.v)
               {
-                let error = {};
-                if (j.response(response, error))
+                let request = [{Service: 'samba', 'Function': 'directoryExist', User: s.user.v, Password: s.password.v, Domain: s.domain.v}, {IP: s.ip.v, Share: s.share.v, Path: s.path.v}];
+                j.request(request, true, (response) =>
                 {
-                  let request = [{Service: 'samba', 'Function': 'directoryList', User: s.user.v, Password: s.password.v, Domain: s.domain.v}, {IP: s.ip.v, Share: s.share.v, Path: s.path.v}];
-                  j.request(request, true, (response) =>
+                  let error = {};
+                  if (j.response(response, error))
                   {
-                    let error = {};
-                    if (j.response(response, error))
+                    let request = [{Service: 'samba', 'Function': 'directoryList', User: s.user.v, Password: s.password.v, Domain: s.domain.v}, {IP: s.ip.v, Share: s.share.v, Path: s.path.v}];
+                    j.request(request, true, (response) =>
                     {
-                      s.items = null;
-                      s.items = []
-                      for (let i = 0; i < response.Response[1].length; i++)
+                      let error = {};
+                      if (j.response(response, error))
                       {
-                        if (s.path.v != '' || response.Response[1][i] != '..')
+                        s.items = null;
+                        s.items = []
+                        for (let i = 0; i < response.Response[1].length; i++)
                         {
-                          s.items.push({name: response.Response[1][i]});
+                          if (s.path.v != '' || response.Response[1][i] != '..')
+                          {
+                            s.items.push({name: response.Response[1][i]});
+                          }
+                        }
+                        for (let i = 0; i < s.items.length; i++)
+                        {
+                          let request = [{Service: 'samba', 'Function': 'directoryExist', User: s.user.v, Password: s.password.v, Domain: s.domain.v, i: i}, {IP: s.ip.v, Share: s.share.v, Path: s.path.v + '/' + s.items[i].name}];
+                          j.request(request, true, (response) =>
+                          {
+                            let error = {};
+                            if (j.response(response, error))
+                            {
+                              s.items[response.Response[0].i].type = 'directory';
+                            }
+                            else
+                            {
+                              s.items[response.Response[0].i].type = 'file';
+                            }
+                            s.u();
+                          });
                         }
                       }
-                      for (let i = 0; i < s.items.length; i++)
+                      else
                       {
-                        let request = [{Service: 'samba', 'Function': 'directoryExist', User: s.user.v, Password: s.password.v, Domain: s.domain.v, i: i},{IP: s.ip.v, Share: s.share.v, Path: s.path.v + '/' + s.items[i].name}];
-                        j.request(request, true, (response) =>
-                        {
-                          let error = {};
-                          if (j.response(response, error))
-                          {
-                            s.items[response.Response[0].i].type = 'directory';
-                          }
-                          else
-                          {
-                            s.items[response.Response[0].i].type = 'file';
-                          }
-                          s.u();
-                        });
+                        c.pushErrorMessage(error.message);
                       }
-                    }
-                    else
-                    {
-                      c.pushErrorMessage(error.message);
-                    }
-                    s.u();
-                  });
-                }
-                else
-                {
-                  c.pushErrorMessage(error.message);
-                }
-                s.u();
-              });
+                      s.u();
+                    });
+                  }
+                  else
+                  {
+                    c.pushErrorMessage(error.message);
+                  }
+                  s.u();
+                });
+              }
+              else
+              {
+                c.pushErrorMessage('Please provide the IP.');
+              }
             }
             else
             {
@@ -139,9 +146,9 @@ export default
     };
     // ]]]
     // [[[ enter()
-    s.enter = () =>
+    s.enter = (ev) =>
     {
-      if (window.event.keyCode == 13)
+      if (ev && ev.key == 'Enter')
       {
         s.directoryList();
       }
@@ -183,12 +190,12 @@ export default
   // [[[ template
   template: `
   <div class="row" style="margin-top: 20px;">
-    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter()" id="user" c-model="user" placeholder="User"></div>
-    <div class="col input-group"><input type="password" class="form-control" c-keyup="enter()" c-model="password" placeholder="Password"></div>
-    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter()" c-model="ip" placeholder="Server"></div>
-    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter()" c-model="domain" placeholder="Domain"></div>
-    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter()" c-model="share" placeholder="Share"></div>
-    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter()" c-model="path" placeholder="Path"></div>
+    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter(event)" id="user" c-model="user" placeholder="User"></div>
+    <div class="col input-group"><input type="password" class="form-control" c-keyup="enter(event)" c-model="password" placeholder="Password"></div>
+    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter(event)" c-model="ip" placeholder="Server"></div>
+    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter(event)" c-model="domain" placeholder="Domain"></div>
+    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter(event)" c-model="share" placeholder="Share"></div>
+    <div class="col input-group"><input type="text" class="form-control" c-keyup="enter(event)" c-model="path" placeholder="Path"></div>
     <div class="col"><button class="btn btn-success" c-click="directoryList()">List</button></div>
   </div>
   <div class="row">
