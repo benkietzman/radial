@@ -756,18 +756,33 @@ export default
           {
             strSched = strSched.substr(0, nIndex) + 'T' + strSched.substr(nIndex + 1);
           }
-          strSched = Math.floor(new Date(strSched).getTime() / 1000);
+          let CTime = new Date(strSched).getTime();
+          if (!Number.isNaN(CTime))
+          {
+            strSched = Math.floor(CTime / 1000);
+          }
+          else
+          {
+            strSched = '';
+          }
         }
-        s['scheduleStatus'].v = '';
-        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'scheduleUpdate', Request: {Plan: s.strPlan, Schedule: s.strSchedule, Enabled: s.s.Enabled.v, Flow: s.s.Flow.v, Cron: s.s.Cron.v, Sched: strSched, Description: s.s.Description.v, Request: s.s.Request.v}});
-        let error = {};
-        if (c.wsResponse(response, error))
+        if (strSched != '')
         {
-          s['scheduleStatus'].v = 'saved schedule';
+          s['scheduleStatus'].v = '';
+          let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'scheduleUpdate', Request: {Plan: s.strPlan, Schedule: s.strSchedule, Enabled: s.s.Enabled.v, Flow: s.s.Flow.v, Cron: s.s.Cron.v, Sched: strSched, Description: s.s.Description.v, Request: s.s.Request.v}});
+          let error = {};
+          if (c.wsResponse(response, error))
+          {
+            s['scheduleStatus'].v = 'saved schedule';
+          }
+          else
+          {
+            c.pushErrorMessage(error.message);
+          }
         }
         else
         {
-          c.pushErrorMessage(error.message);
+          c.pushErrorMessage('Please provide a valid Sched.');
         }
       }
       else
