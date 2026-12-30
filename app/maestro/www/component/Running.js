@@ -28,13 +28,17 @@ export default
     // [[[ kill()
     s.kill = async (nIndex) =>
     {
-      let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'kill', Request: {Node: s.r?.[nIndex].Node, Plan: s.r?.[nIndex].Plan, Flow: s.r?.[nIndex].Flow, Thread: s.r?.[nIndex].Thread}});
-      let error = {};
-      if (!c.wsResponse(response, error))
+      let entry = s.r?.[nIndex]);
+      if (entry)
       {
-        c.pushErrorMessage(error.message);
+        let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'kill', Request: {Node: entry.Node, Plan: entry.Plan, Flow: entry.Flow, Thread: entry.Thread}});
+        let error = {};
+        if (!c.wsResponse(response, error))
+        {
+          c.pushErrorMessage(error.message);
+        }
+        s.u();
       }
-      s.u();
     };
     // ]]]
     // [[[ running()
