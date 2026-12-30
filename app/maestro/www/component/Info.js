@@ -70,7 +70,7 @@ export default
     </div>
     <div class="col-4">
       <div class="card card-body bg-warning-subtle border border-warning-subtle">
-        Access requests can be submitted as needed.  Access requests for a core function get approved by a local administrator of the Maestro application.  Access requests for a flow whose plan belongs to an application get approved by a primary/backup developer of the application owning the plan to which the requsted flow belongs.  Access requests for a flow whose plan belongs to a user get approved by that user owning the plan to which the requsted flow belongs.
+        Access requests can be submitted as needed.  Access requests for a core function get approved by a local administrator of the Maestro application.  Access requests for a flow whose plan belongs to an application get approved by a primary/backup developer of the application owning the plan to which the requested flow belongs.  Access requests for a flow whose plan belongs to a user get approved by that user owning the plan to which the requested flow belongs.
       </div>
     </div>
   </div>
@@ -90,7 +90,7 @@ export default
         <td>{{Function}}</td>
         <td>{{Prototype}}</td>
         <td>{{Description}}</td>
-      </td>
+      </tr>
       {{/each}}
     </tbody>
     </table>
