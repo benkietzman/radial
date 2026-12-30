@@ -28,7 +28,7 @@ export default
     // [[[ kill()
     s.kill = async (nIndex) =>
     {
-      let entry = s.r?.[nIndex]);
+      let entry = s.r?.[nIndex];
       if (entry)
       {
         let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'kill', Request: {Node: entry.Node, Plan: entry.Plan, Flow: entry.Flow, Thread: entry.Thread}});
