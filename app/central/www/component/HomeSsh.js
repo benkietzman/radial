@@ -46,6 +46,8 @@ export default
               request.Request.PrivateKey = s.privatekey.v;
             }
             let response = await c.wsRequest('radial', request);
+            s.password.v = '';
+            s.privatekey.v = '';
             let error = {};
             if (!c.wsResponse(response, error))
             {
@@ -68,7 +70,7 @@ export default
           }
           else
           {
-            c.pushErrorMessage('Please provide the Password.');
+            c.pushErrorMessage('Please provide the Password or Private Key.');
           }
         }
         else
@@ -99,30 +101,13 @@ export default
     // [[[ convertLine()
     s.convertLine = (strData) =>
     {
-      let strConv = '';
-      let unPosition;
-
-      while (strData.length > 0)
-      {
-        if (strData[0] == '\u001b' && (unPosition = strData.search('m')) != -1)
-        {
-          strData = strData.substr((unPosition + 1), (strData.length - (unPosition + 1)));
-        }
-        else
-        {
-          strConv += strData[0];
-          strData = strData.substr(1, (strData.length - 1));
-        }
-      }
-
-      return strConv;
+      return strData.replace(/\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])/g, '');
     };
     // ]]]
     // [[[ disconnect()
     s.disconnect = async () =>
     {
       s.screen.v = '';
-      let request = {Interface: 'ssh', 'Function': 'disconnect', Session: s.strSession};
       let response = await c.wsRequest('radial', {Interface: 'ssh', 'Function': 'disconnect', Session: s.strSession});
       let error = {};
       if (c.wsResponse(response, error))
@@ -137,9 +122,9 @@ export default
     };
     // ]]]
     // [[[ enter()
-    s.enter = () =>
+    s.enter = (ev) =>
     {
-      if (window.event.keyCode == 13)
+      if (ev && ev.key == 'Enter')
       {
         s.send();
       }
@@ -148,28 +133,31 @@ export default
     // [[[ send()
     s.send = async () =>
     {
-      let response = await c.wsRequest('radial', {Interface: 'ssh', 'Function': 'send', Session: s.strSession, Request: s.command.v + '\n'});
-      let error = {};
-      s.command.v = '';
-      if (!c.wsResponse(response, error))
+      if (s.strSession != '' && s.command.v && s.command.v.trim() != '')
       {
-        c.pushErrorMessage(error.message);
+        let response = await c.wsRequest('radial', {Interface: 'ssh', 'Function': 'send', Session: s.strSession, Request: s.command.v + '\n'});
+        let error = {};
+        s.command.v = '';
+        if (!c.wsResponse(response, error))
+        {
+          c.pushErrorMessage(error.message);
+        }
+        if (!c.isDefined(response.Session))
+        {
+          s.strSession = null;
+        }
+        if (c.isDefined(response.Response))
+        {
+          s.screen.v += s.convert(response.Response);
+        }
+        s.u();
+        var div = document.getElementById('screen');
+        if (div)
+        {
+          div.scrollTop = div.scrollHeight;
+        }
+        document.getElementById('command')?.focus();
       }
-      if (!c.isDefined(response.Session))
-      {
-        s.strSession = null;
-      }
-      if (c.isDefined(response.Response))
-      {
-        s.screen.v += s.convert(response.Response);
-      }
-      s.u();
-      var div = document.getElementById('screen');
-      if (div)
-      {
-        div.scrollTop = div.scrollHeight;
-      }
-      document.getElementById('command')?.focus();
     };
     // ]]]
     // [[[ main
@@ -186,7 +174,7 @@ export default
       <div id="screen" style="background: black; color: green; display: inline-block; font-family: monospace; font-size: 11px; height: 500px; margin: 0px; max-height: 500px; max-width: 950px; overflow: auto; padding: 10px; white-space: pre; width: 950px;" c-model="screen"></div>
       <div class="row">
         <div class="col">
-          <div class="input-group"><span class="input-group-text">Send</span><input type="text" class="form-control" id="command" c-model="command" c-keyup="enter()"{{^if strSession}} disabled{{/if}}></div>
+          <div class="input-group"><span class="input-group-text">Send</span><input type="text" class="form-control" id="command" c-model="command" c-keyup="enter(event)"{{^if strSession}} disabled{{/if}}></div>
         </div>
         <div class="col">
           <button class="btn btn-warning" c-click="send()"{{^if strSession}} disabled{{/if}}>Send</button>
