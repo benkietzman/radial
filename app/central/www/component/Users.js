@@ -44,7 +44,6 @@ export default
         .then(cred =>
         {
           s.modalPasskeysInfo.v = 'Adding passkey...';
-          let request = {Interface: 'central', 'Function': 'userPasskeyAdd', Request: {attestationObject: c.bufferToBase64(cred.response.attestationObject), name: s.passkey.name.v, passkey_id: cred.id, person_id: s.user.id}};
           let res = await c.wsRequest('radial', {Interface: 'central', 'Function': 'userPasskeyAdd', Request: {attestationObject: c.bufferToBase64(cred.response.attestationObject), name: s.passkey.name.v, passkey_id: cred.id, person_id: s.user.id}});
           let err = {};
           s.modalPasskeysInfo.v = null;
