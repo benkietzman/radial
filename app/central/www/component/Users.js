@@ -150,10 +150,10 @@ export default
       let strSched = s.user.reminders[nIndex].sched.v;
       if (s.user.reminders[nIndex].cron.v.value == '0' && strSched != '')
       { 
-        let nIndex;
-        if ((nIndex = strSched.indexOf(' ')) != -1)
+        let nPos = -1;
+        if ((nPos = strSched.indexOf(' ')) != -1)
         {
-          strSched = strSched.substr(0, nIndex) + 'T' + strSched.substr(nIndex + 1);
+          strSched = strSched.substr(0, nPos) + 'T' + strSched.substr(nPos + 1);
         }
         strSched = Math.floor(new Date(strSched).getTime() / 1000);
       }
@@ -1040,10 +1040,12 @@ export default
                 <td><input type="text" class="form-control" c-model="modalPasskeys[{{@key}}].name"></td>
                 <td><button class="btn btn-sm btn-warning bi bi-x-circle" c-click="preEditPasskey({{@key}}, false)" title="Cancel"></button></td>
                 <td><button class="btn btn-sm btn-success bi bi-save" c-click="editPasskey({{@key}})" title="Save"></button></td>
-                {{else if @root.user.bAdmin}}
+                {{else}}
                 <td>{{name}}</td>
+                {{#if @root.user.bAdmin}}
                 <td><button class="btn btn-sm btn-warning bi bi-pencil" c-click="preEditPasskey({{@key}}, true)" title="Edit"></button></td>
                 <td><button class="btn btn-sm btn-danger bi bi-trash" c-click="removePasskey({{id}})" title="Remove"></button></td>
+                {{/if}}
                 {{/if}}
               </tr>
               {{/each}}
