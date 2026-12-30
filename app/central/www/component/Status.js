@@ -26,12 +26,11 @@ export default
       bDeveloper: false,
       bDisabled: false,
       interfaces: null,
-      nodes: null,
       strAction: null
     });
     // ]]]
     // [[[ action()
-    s.action = (strAction, strInterface, strNode) =>
+    s.action = async (strAction, strInterface, strNode) =>
     {
       if (s.bDeveloper)
       {
@@ -43,21 +42,19 @@ export default
         {
           request.Request.Node = strNode;
         }
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', request);
+        let error = {};
+        s.bDisabled = false;
+        s.strAction = null;
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          s.bDisabled = false;
-          s.strAction = null;
-          if (c.wsResponse(response, error))
-          {
-            s.stat();
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-            s.u();
-          }
-        });
+          s.stat();
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+          s.u();
+        }
       }
       else
       {
@@ -76,28 +73,25 @@ export default
       }
       else if (c.isValid())
       {
-        let request = {Interface: 'central', 'Function': 'application', Request: {name: c.application}};
-        c.wsRequest('radial', request).then((response) =>
+        let response = await c.wsRequest('radial', {Interface: 'central', 'Function': 'application', Request: {name: c.application}});
+        let error = {};
+        if (c.wsResponse(response, error))
         {
-          let error = {};
-          if (c.wsResponse(response, error))
+          let request = {Interface: 'central', 'Function': 'isApplicationDeveloper', Request: {id: response.Response.id}};
+          c.wsRequest('radial', request).then((response) =>
           {
-            let request = {Interface: 'central', 'Function': 'isApplicationDeveloper', Request: {id: response.Response.id}};
-            c.wsRequest('radial', request).then((response) =>
+            let error = {};
+            if (c.wsResponse(response, error))
             {
-              let error = {};
-              if (c.wsResponse(response, error))
-              {
-                s.bDeveloper = true;
-                s.u();
-              }
-            });
-          }
-          else
-          {
-            c.pushErrorMessage(error.message);
-          }
-        });
+              s.bDeveloper = true;
+              s.u();
+            }
+          });
+        }
+        else
+        {
+          c.pushErrorMessage(error.message);
+        }
       }
       s.stat();
     };
@@ -108,8 +102,6 @@ export default
       let interfaces = [];
       s.interfaces = null;
       s.interfaces = {};
-      s.nodes = null;
-      s.nodes = stat;
       for (let n of Object.keys(stat.Nodes))
       {
         for (let i of Object.keys(stat.Nodes[n]))
@@ -137,16 +129,17 @@ export default
       {
         for (let i of Object.keys(stat.Nodes[n]))
         {
-          s.interfaces[i][n] = stat.Nodes[n][i];
-          if (c.isDefined(stat.Nodes[n][i].Throughput))
+          let entry = {...stat.Nodes[n][i]};
+          if (c.isObject(entry.Throughput))
           {
             let nThroughput = 0;
-            for (let t of Object.keys(stat.Nodes[n][i].Throughput))
+            for (let t of Object.keys(entry.Throughput))
             {
-              nThroughput += stat.Nodes[n][i].Throughput[t];
+              nThroughput += entry.Throughput[t];
             }
-            s.interfaces[i][n].Throughput = nThroughput;
+            entry.Throughput = nThroughput;
           }
+          s.interfaces[i][n] = entry;
         }
       }
       s.u();
@@ -155,23 +148,20 @@ export default
     // [[[ stat()
     s.stat = () =>
     {
-      let request = {Interface: 'status', 'Function': 'status'};
-      c.wsRequest('radial', request).then((response) =>
+      let response = await c.wsRequest('radial', {Interface: 'status', 'Function': 'status'});
+      let error = {};
+      s.info.v = null;
+      if (c.wsResponse(response, error))
       {
-        let error = {};
-        s.info.v = null;
-        if (c.wsResponse(response, error))
+        if (response.Response && response.Response.Nodes)
         {
-          if (response.Response && response.Response.Nodes)
-          {
-            s.org(response.Response);
-          }
+          s.org(response.Response);
         }
-        else
-        {
-          c.pushErrorMessage(error.message);
-        }
-      });
+      }
+      else
+      {
+        c.pushErrorMessage(error.message);
+      }
     };
     // ]]]
     // [[[ main
@@ -207,7 +197,7 @@ export default
   {{#each interfaces}}
   <div class="col">
   <div class="card border border-primary-subtle" style="margin-top: 10px;">
-    <div class="card-header bg-primary-subtle fw-bold"">
+    <div class="card-header bg-primary-subtle fw-bold">
       {{#if @root.bDeveloper}}
       {{#statusShowStop .}}
       <button class="btn btn-sm btn-danger bi bi-x-circle float-end" c-click="action('stop', '{{@key}}', '')" style="margin-left: 10px;" title="stop"{{#if @root.bDisabled}} disabled{{/if}}></button>
