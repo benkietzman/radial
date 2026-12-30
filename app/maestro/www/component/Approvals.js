@@ -56,10 +56,7 @@ export default
       {
         let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accessRequestApprove', Request: {Plan: strPlan, Access: strAccess, Scope: strScope}});
         let error = {};
-        if (c.wsResponse(response, error))
-        {
-        }
-        else
+        if (!c.wsResponse(response, error))
         {
           c.pushErrorMessage(error.message);
         }
@@ -77,10 +74,7 @@ export default
       {
         let response = await c.wsRequest('radial', {Interface: 'maestro', 'Function': 'accessRequestDeny', Request: {Plan: strPlan, Access: strAccess, Scope: strScope}});
         let error = {};
-        if (c.wsResponse(response, error))
-        {
-        }
-        else
+        if (!c.wsResponse(response, error))
         {
           c.pushErrorMessage(error.message);
         }
@@ -170,7 +164,7 @@ export default
   </div>
   {{else}}
   {{#isValid}}
-    <b class="text-danger">You must be a local admininstrator of Maestro to view this page.</b>
+    <b class="text-danger">You must be a local administrator of Maestro to view this page.</b>
   {{else}}
     <b class="text-warning">Please login to view this page.</b>
   {{/isValid}}
